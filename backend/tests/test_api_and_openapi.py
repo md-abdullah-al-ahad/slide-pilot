@@ -145,3 +145,14 @@ def test_generate_from_uploaded_file_and_error_handling() -> None:
     )
     assert bad_conf.status_code == 422
     assert client.patch(f"/api/plans/{plan_id}/phases/nonexistent", json={"completed": True}).status_code == 404
+
+    # Invalid study_mode, unknown sample_id, and missing export plan -> 422 / 404
+    assert (
+        client.post(
+            "/api/plans/generate",
+            data={"sample_id": "adversarial_search_demo", "study_mode": "invalid_mode"},
+        ).status_code
+        == 422
+    )
+    assert client.post("/api/plans/generate", data={"sample_id": "missing_sample"}).status_code == 422
+    assert client.get("/api/plans/missing-id/export?format=markdown").status_code == 404
