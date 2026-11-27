@@ -37,8 +37,15 @@ npx tsc --noEmit && npm test -- --run && npm run build
 npm run dev
 ```
 
-### End-to-End Selenium Suite
-```bash
-cd backend
-.venv/bin/pytest ../e2e/test_slide_pilot_e2e.py -v
-```
+## Verification & CI
+- Backend unit, mock, and OpenAPI contract tests: `pytest -W error --cov=app --cov-fail-under=85 -v`
+- Frontend TypeScript, Vitest, and Vite build: `npx tsc --noEmit && npm test -- --run && npm run build`
+- Headless Chromium Selenium E2E: `pytest ../e2e/test_slide_pilot_e2e.py -v`
+- Automated GitHub Actions CI runs on every push and pull request (`.github/workflows/ci.yml`).
+
+## Lab 6 Documentation
+- [SRS & Process Model](docs/srs-and-process-model.md)
+- [UML Class Diagram](docs/uml/architecture-class-diagram.svg) & [Pattern Rationale](docs/uml/design-patterns-rationale.md)
+- [Git Workflow & Merge Conflict Evidence](docs/git-workflow-evidence.md)
+- [Learning Log & Reflection Essay](docs/learning-log-and-reflection.md)
+- [Compiled Lab 6 Report PDF](docs/report/CSE3206_Lab6_Report.pdf)

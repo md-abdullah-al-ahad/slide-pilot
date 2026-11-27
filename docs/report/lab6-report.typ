@@ -85,11 +85,12 @@ Beyond the sessional syllabus, *Swagger / OpenAPI 3.1* was adopted as the API de
 
 = Git Workflow Summary
 
-Local repository history on `main` progresses cleanly by phase:
-1. `abdb331` — `feat: scaffold SlidePilot models, fixtures, and slide ingestion module`
-2. `cd31487` — `feat: implement rules, RAG retrieval, generation, SQLite workspace, and exporters`
-3. `0b59f96` — `feat: add FastAPI OpenAPI backend and React TypeScript SPA`
-4. Phase 4 adds Selenium E2E, GitHub Actions CI, and academic documentation deliverables.
+Development on `https://github.com/md-abdullah-al-ahad/slide-pilot` followed feature branching, pull requests, and CI verification:
+1. `main` base (`abdb331`): Project scaffold, domain models, demo fixtures, and Module 1 ingestion (`Adapter`).
+2. *PR #1 (`feat/core-engine`, accepted -> `62b25ec`):* Modules 2–5 (`rules`, `retrieval`, `generation`, `workspace`, `reporting`).
+3. *PR #2 (`feat/api-and-frontend`, reviewed & revised -> `94ad548`):* Initial PR (`2ebbb32`) received review feedback requesting explicit `422` invalid `study_mode`/unknown `sample_id` and `404` export checks; revision commit `db447f1` added those assertions before merge.
+4. *PR #3 (`feat/e2e-and-ci`, accepted -> `aa0f7cd`):* Headless Selenium E2E + `.github/workflows/ci.yml`; GitHub Actions `SlidePilot CI/verify` passed in 42s.
+5. *PR #4 (`feat/lab6-docs`, merge conflict resolved):* Branched from `94ad548` alongside PR #3; merging `main` into `feat/lab6-docs` triggered `CONFLICT (content): Merge conflict in README.md`, resolved manually by combining `HEAD`'s architecture/setup sections with `main`'s Verification & CI section (documented in `docs/git-workflow-evidence.md`).
 
 = Learning Log & Reflection Essay (CO4, PO12)
 
