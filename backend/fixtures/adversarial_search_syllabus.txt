@@ -1,0 +1,4 @@
+Minimax algorithm and utility propagation
+Alpha-Beta pruning condition and best-case complexity O(b^(m/2))
+Heuristic evaluation function EVAL(s) and horizon effect
+Expectimax probability weighting
