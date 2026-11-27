@@ -1,8 +1,44 @@
-# SlidePilot
+# SlidePilot — Phased Lecture Study Planner
 
-RAG-powered, deterministic-rule-guided Phased Lecture Study Planner (`CSE 3206` Lab 6 Capstone).
+**Course:** CSE 3206 – Software Engineering Sessional (Lab 6 Capstone)  
+**Author:** Md. Abdullah Al Ahad (Roll: 2203133, Section: C, Series: 22, RUET)
 
-Converts lecture slide decks (`PDF`, `Markdown`, `TXT`) and optional syllabus/exam topics into:
-- Ordered study phases with exact slide ranges (**what to study**)
-- Ranked key concepts, formulas, and cross-slide prerequisite links (**what concepts to study**)
-- Deterministic depth tiers (`Skip`, `Skim`, `Core`, `Deep Dive`) and minute allocations fitted to your available study time (**how much to study per slide**)
+SlidePilot converts lecture slide decks (`.pdf`, `.md`, `.txt`) and optional syllabus/exam topics into a **phased, time-budgeted study plan**. Instead of treating every slide equally or acting as an unconstrained chatbot, it tells students:
+- **What to study** (ordered thematic phases with slide ranges)
+- **Which concepts to study** (key terms, formulas, and cross-slide prerequisite links via RAG)
+- **How much to study on each slide** (deterministic `Skip`, `Skim`, `Core`, or `Deep Dive` tiers and minute allocations fitted to available study time)
+
+## Architecture & 5 Modules
+1. **Slide Ingestion (`backend/app/ingestion/`)** — `SlideSourceAdapter` (`Adapter` pattern: PDF via `pypdf`, Markdown, TXT) + structural feature extraction and hygiene rules (`<= 15 MB`, rejects zero-text scanned PDFs).
+2. **Deterministic Rules & Budget Engine (`backend/app/rules/`)** — Density scoring, depth tiers, and strict minute-budget packing (`sum(allocated_minutes) <= available_minutes`) with priority deferral (`skim -> core -> deep_dive`).
+3. **Cross-Slide & Syllabus RAG (`backend/app/retrieval/`)** — `RetrievalStrategy` (`Strategy` pattern: `Bm25SlideRetrievalStrategy`, `HybridLexicalCharNgramStrategy`) boosting syllabus-matched slides and linking earlier prerequisite slides.
+4. **Phased Study Generation (`backend/app/generation/`)** — `StudyModeStrategy` (`QuickCram`, `CtPrep`, `DeepMastery`) + `StudySynthesizerAdapter` (`GeminiStudySynthesizerAdapter` via `google-genai`, offline `GroundedLocalSynthesizerAdapter`, `MockStudySynthesizerAdapter`) + output validator.
+5. **Workspace & Reporting (`backend/app/workspace/`, `backend/app/reporting/`)** — `StudyRepository` (`SqliteStudyRepository` / `InMemoryStudyRepository`), `ProgressSubject` (`Observer` pattern updating completion/weak phases & logs), and `PlanExporterFactory` (`Factory Method` pattern for Markdown, JSON, and `.ics` schedules).
+
+## Self-Directed Tool Beyond Syllabus
+- **Swagger / OpenAPI 3.1**: Interactive API documentation at `/docs`, machine-readable contract at `/openapi.json`, and automated contract tests in `backend/tests/test_api_and_openapi.py`.
+
+## Quick Start
+
+### Backend
+```bash
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest -W error --cov=app --cov-report=term-missing -v
+.venv/bin/uvicorn app.main:app --reload
+```
+
+### Frontend
+```bash
+cd frontend
+npm ci
+npx tsc --noEmit && npm test -- --run && npm run build
+npm run dev
+```
+
+### End-to-End Selenium Suite
+```bash
+cd backend
+.venv/bin/pytest ../e2e/test_slide_pilot_e2e.py -v
+```
