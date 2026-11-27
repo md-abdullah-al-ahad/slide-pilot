@@ -1,0 +1,47 @@
+name: SlidePilot CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run backend unit and API tests with coverage
+        working-directory: backend
+        run: pytest -W error --cov=app --cov-report=term-missing --cov-fail-under=85 -v
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Typecheck, test, and build frontend SPA
+        working-directory: frontend
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm test -- --run
+          npm run build
+
+      - name: Run headless Selenium E2E tests
+        working-directory: backend
+        run: pytest ../e2e/test_slide_pilot_e2e.py -v
