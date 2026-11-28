@@ -25,6 +25,21 @@ const PreparationPage = lazy(() =>
     default: PreparationPage,
   })),
 );
+const CtSetup = lazy(() =>
+  import("@/features/ct-preparation/CtSetup").then(({ CtSetup }) => ({
+    default: CtSetup,
+  })),
+);
+const CtPlanPage = lazy(() =>
+  import("@/features/ct-preparation/CtPlanPage").then(({ CtPlanPage }) => ({
+    default: CtPlanPage,
+  })),
+);
+const SavedCtPlansPage = lazy(() =>
+  import("@/features/ct-preparation/SavedCtPlans").then(
+    ({ SavedCtPlansPage }) => ({ default: SavedCtPlansPage }),
+  ),
+);
 const NotFoundPage = lazy(() =>
   import("@/pages/StudyPages").then(({ NotFoundPage }) => ({
     default: NotFoundPage,
@@ -74,8 +89,10 @@ export default function App() {
           }
         />
         <Route path="courses/:courseId/:section?" element={<CoursePage />} />
-        <Route path="ct" element={<PreparationPage mode="ct" />} />
-        <Route path="final" element={<PreparationPage mode="final" />} />
+        <Route path="ct" element={<CtSetup />} />
+        <Route path="ct/plans" element={<SavedCtPlansPage />} />
+        <Route path="ct/plans/:planId" element={<CtPlanPage />} />
+        <Route path="final" element={<PreparationPage />} />
         {DesignSystem && (
           <Route
             path="dev/design-system"

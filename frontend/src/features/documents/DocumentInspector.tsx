@@ -64,10 +64,18 @@ function ExtractionWarning({ document }: { document: CourseDocument }) {
   );
 }
 
-export function DocumentInspector({ document }: { document: CourseDocument }) {
+export function DocumentInspector({
+  document,
+  startPage = 1,
+  showCtAction = true,
+}: {
+  document: CourseDocument;
+  startPage?: number;
+  showCtAction?: boolean;
+}) {
   const isPdf = document.format === "pdf";
   const [tab, setTab] = useState(isPdf ? "original" : "extracted");
-  const [selectedPage, setPage] = useState(1);
+  const [selectedPage, setPage] = useState(startPage);
   const selection = { courseId: document.course_id, documentId: document.id };
   const originalUrl = originalDocumentUrl(selection);
   const pageCount = isPdf ? document.page_count : null;
@@ -116,7 +124,7 @@ export function DocumentInspector({ document }: { document: CourseDocument }) {
             Open original <ArrowUpRight data-icon="inline-end" />
           </a>
         </Button>
-        {canUseInCt(document) && (
+        {showCtAction && canUseInCt(document) && (
           <Button size="sm" asChild>
             <Link to={ctDocumentUrl(selection)}>Use in CT Preparation</Link>
           </Button>

@@ -155,7 +155,11 @@ function WorkspaceSidebar({
               {workspaceNav.map(({ path, label, icon: Icon }) => (
                 <SidebarMenuItem key={path}>
                   <SidebarMenuButton asChild className="text-[13px]">
-                    <NavLink to={path} end onClick={closeMobile}>
+                    <NavLink
+                      to={path}
+                      end={path !== "/ct"}
+                      onClick={closeMobile}
+                    >
                       <Icon
                         className="text-muted-foreground"
                         aria-hidden="true"
@@ -275,6 +279,7 @@ function BreadcrumbSegment({ label, to, first }: Crumb & { first: boolean }) {
 
 export function WorkspaceLayout() {
   const location = useLocation();
+  const ctMatch = useMatch("/ct/*");
   const courseMatch = useMatch("/courses/:courseId/:section?");
   const [params] = useSearchParams();
   const [remembered, setRemembered] = useState(() =>
@@ -289,9 +294,7 @@ export function WorkspaceLayout() {
 
   const requestedCourse =
     courseMatch?.params.courseId ??
-    (location.pathname === "/ct" || location.pathname === "/final"
-      ? params.get("course")
-      : null);
+    (ctMatch || location.pathname === "/final" ? params.get("course") : null);
   const course = courses.find(
     (item) => item.id === (requestedCourse ?? remembered),
   );
@@ -327,7 +330,18 @@ export function WorkspaceLayout() {
               { label: sectionLabel ?? "Page not found" },
             ]),
       ]
-    : [{ label: pageLabel }];
+    : ctMatch?.params["*"]
+      ? [
+          {
+            label: "CT Preparation",
+            to: { pathname: "/ct", search: location.search },
+          },
+          {
+            label:
+              ctMatch.params["*"] === "plans" ? "Saved plans" : "Study plan",
+          },
+        ]
+      : [{ label: pageLabel }];
 
   return (
     <SidebarProvider>
