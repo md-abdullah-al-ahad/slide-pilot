@@ -9,6 +9,7 @@ import { ExamSources } from "./ExamSources";
 import type { SourceContext } from "./ExamSources";
 import { ExamSyllabus } from "./ExamSyllabus";
 import { PreparationWorkspace } from "./PreparationWorkspace";
+import { SimulationWorkspace } from "./SimulationWorkspace";
 
 const views = [
   ["syllabus", "Syllabus and priorities"],
@@ -16,6 +17,7 @@ const views = [
   ["bank", "Question bank"],
   ["review", "Review evidence"],
   ["roadmap", "Study roadmap"],
+  ["simulation", "Exam simulation"],
 ] as const;
 type View = typeof views[number][0];
 
@@ -167,6 +169,7 @@ export function ExamAnalysisPanel({ courseId, documents }: { courseId: string; d
           {view === "review" && <EvidenceReview key={runId} analysis={result} context={context} busy={busy}
             onCorrect={(input) => void submitCorrections(input)} />}
           {view === "roadmap" && <PreparationWorkspace context={context} analysisId={runId} analysis={result} />}
+          {view === "simulation" && <SimulationWorkspace context={context} analysisId={runId} analysis={result} />}
         </>
       )}
     </section>

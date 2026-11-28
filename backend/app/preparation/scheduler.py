@@ -29,6 +29,7 @@ class Progress:
     solved: set[str] = field(default_factory=set)
     weak: set[str] = field(default_factory=set)
     weak_questions: set[str] = field(default_factory=set)
+    simulation_weak_topics: set[str] = field(default_factory=set)
 
 
 def day_start(day: date, settings: PreparationSettings) -> datetime:
@@ -235,9 +236,48 @@ def _make_topic(
     )
 
 
+def _reserve_mocks(
+    calendar: Calendar, count: int, mock_minutes: int, review_minutes: int, final_day: date | None,
+) -> tuple[list[tuple[date, int, int]], list[str]]:
+    if count <= 0:
+        return [], []
+    candidates = [day for day, cap in calendar.free.items() if cap >= 15]
+    if len(candidates) > 1 and final_day in candidates:
+        candidates = [day for day in candidates if day != final_day]
+    if not candidates:
+        return [], ["No study day has sufficient free minutes to schedule a timed mock examination."]
+    # Prefer days later in the window with enough room for a full mock sitting.
+    ordered = sorted(
+        candidates,
+        key=lambda day: (calendar.free[day] < mock_minutes, -day.toordinal()),
+    )
+    chosen_days = sorted(ordered[:count])
+    reserved: list[tuple[date, int, int]] = []
+    warnings: list[str] = []
+    for day in chosen_days:
+        free = calendar.free[day]
+        mock_alloc = min(free, mock_minutes)
+        if mock_alloc < 15:
+            continue
+        calendar.free[day] -= mock_alloc
+        rev_alloc = min(calendar.free[day], review_minutes) if review_minutes > 0 else 0
+        if rev_alloc < 5:
+            rev_alloc = 0
+        calendar.free[day] -= rev_alloc
+        if mock_alloc < mock_minutes:
+            warnings.append(
+                f"Mock examination on {day.isoformat()} was shortened to {mock_alloc} minutes to fit daily availability."
+            )
+        reserved.append((day, mock_alloc, rev_alloc))
+    if len(reserved) < count:
+        warnings.append(f"Scheduled {len(reserved)} of {count} requested mock examinations due to calendar capacity.")
+    return reserved, warnings
+
+
 def build_schedule(
     analysis: AnalysisResult, settings: PreparationSettings, as_of: date, guidance: dict[str, Guidance],
     recommendations: dict[str, list[PracticeQuestion]], progress: Progress, guide_warnings: list[str] | None = None,
+    *, include_mock_exams: int = 0, mock_duration_minutes: int | None = None, mock_review_minutes: int = 30,
 ) -> RoadmapSchedule:
     topics = {topic.id: topic for topic in analysis.topics}
     assessments = {item.topic_id: item for item in analysis.topic_assessments}
@@ -245,10 +285,11 @@ def build_schedule(
     dependencies = _dependencies(analysis)
     leverage = {key for prerequisites in dependencies.values() for key in prerequisites}
     warnings = list(guide_warnings or [])
+    effective_weak = progress.weak | (progress.simulation_weak_topics & topics.keys())
     if any(key not in topics for prerequisites in dependencies.values() for key in prerequisites):
         warnings.append("A confirmed prerequisite is absent from this syllabus revision. Dependents remain deferred until it is resolved.")
     priority = {key: (assessments[key].preparation_priority if key in assessments else 26)
-                + (12 if key in progress.weak else 0) + (5 - progress.preparation[key] if key in progress.preparation else 0)
+                + (12 if key in effective_weak else 0) + (5 - progress.preparation[key] if key in progress.preparation else 0)
                 for key in topics}
     order, blocked = _order(topics, dependencies, priority, progress.completed)
     if blocked:
@@ -267,7 +308,7 @@ def build_schedule(
         topic, guide = topics[key], guidance[key]
         score = assessments.get(key)
         questions = recommendations.get(key, [])
-        depth = _target(topic, score, guide, questions, progress.preparation.get(key), key in progress.weak, key in leverage)
+        depth = _target(topic, score, guide, questions, progress.preparation.get(key), key in effective_weak, key in leverage)
         baseline = _STUDY[depth] + 5 * (guide.complexity - 1)
         level = progress.preparation.get(key)
         if level is not None and level >= 4:
@@ -286,6 +327,11 @@ def build_schedule(
     full = sum(remaining_study.values()) + sum(remaining_practice.values()) + (revision_need if any(remaining_study.values()) else 0)
     strategy, reason = _capacity_strategy(capacity, full, sum(bool(minutes) for minutes in calendar.free.values()))
     final_slot, revision_slots = _reserve_revision(calendar, capacity, revision_need)
+    mock_dur = mock_duration_minutes or min(120, max(30, settings.daily_minutes))
+    mock_slots, mock_warnings = _reserve_mocks(
+        calendar, include_mock_exams, mock_dur, mock_review_minutes, final_slot[0] if final_slot else None
+    )
+    warnings.extend(mock_warnings)
     practice_reserve = min(sum(remaining_practice.values()), capacity // (4 if strategy in ("comprehensive", "balanced") else 5))
     study_budget = max(0, sum(calendar.free.values()) - practice_reserve)
     ready: dict[str, date] = {key: as_of for key in progress.completed & topics.keys()}
@@ -381,7 +427,7 @@ def build_schedule(
             plan.academic_risk = plan.academic_risk or "This current syllabus topic remains unstudied in the available schedule."
             plan.exam_risk = plan.exam_risk or "A question from this topic would require preparation beyond the current schedule."
     eligible = [plans[key] for key in order if key in ready]
-    eligible.sort(key=lambda topic: (topic.id not in progress.weak, -priority[topic.id], topic.id))
+    eligible.sort(key=lambda topic: (topic.id not in effective_weak, -priority[topic.id], topic.id))
     reviewed = set()
     for day, minutes in revision_slots:
         selection = next((topic for topic in eligible if ready[topic.id] <= day and topic.id not in reviewed), None)
@@ -395,6 +441,39 @@ def build_schedule(
         calendar.append(day, minutes, "revision", [selection], f"Review {selection.title}", instructions,
                         "Correct any missing condition, symbol or step in your recall notes.",
                         [weak_items[0].id] if weak_items else [], practice_sources=weak_items[0].sources if weak_items else None)
+    if mock_slots:
+        priority_topics = sorted(
+            plans.values(),
+            key=lambda topic: (topic.id not in effective_weak, -priority[topic.id], topic.id),
+        )[:4]
+        for idx, (day, mock_min, rev_min) in enumerate(mock_slots, 1):
+            calendar.append(
+                day,
+                mock_min,
+                "mock_exam",
+                priority_topics,
+                f"Timed mock examination #{idx}",
+                [
+                    "Open Examination Simulation and generate or start a timed mock examination matching your confirmed blueprint.",
+                    "Solve mathematical problems and structured answers on physical paper under strict timer discipline.",
+                ],
+                "Complete the simulation and record question-selection, attempted status, and self-assessed outcomes.",
+                [],
+            )
+            if rev_min:
+                calendar.append(
+                    day,
+                    rev_min,
+                    "mock_review",
+                    priority_topics,
+                    f"Post-examination review #{idx}",
+                    [
+                        "Log solved, partial, and stuck outcomes for each selected question in Post-Exam Review.",
+                        "Identify time-management gaps and conceptual weaknesses, then sync adjustments to your roadmap.",
+                    ],
+                    "Update weak-topic priorities and schedule follow-up drills for missed or partial items.",
+                    [],
+                )
     if final_slot and eligible:
         day, minutes = final_slot
         # Revisit all prepared concepts when the budget permits. Prioritize

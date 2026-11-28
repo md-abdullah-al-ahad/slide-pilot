@@ -368,3 +368,73 @@ def test_study_roadmap_replans_and_exports_in_browser(live_server_url: str, tmp_
             assert b"BEGIN:VCALENDAR" in exported.read()
     finally:
         driver.quit()
+
+
+def test_examination_blueprint_mock_simulation_and_review_in_browser(live_server_url: str, tmp_path: Path) -> None:
+    documents = [
+        ("syllabus.md", "syllabus", "# Syllabus\n## Signals\n- Sampling (core)\n- Quantization\n"),
+        ("lecture.md", "lecture", "# Sampling\nSampling converts continuous signals.\n# Quantization\nQuantization maps amplitude levels.\n"),
+        ("2023.txt", "past_paper",
+         "Academic Year: 2023\nSession: Spring\nDuration: 2 hours\nTotal Marks: 20\n"
+         "Section A\nAnswer all questions.\n1. Define sampling clearly. [10]\n"
+         "Section B\nAnswer any one question.\n2. Compute sampling output for x = 4. [10]\n3. Explain quantization error. [10]\n"),
+        ("2024.txt", "past_paper",
+         "Academic Year: 2024\nSession: Spring\nDuration: 2 hours\nTotal Marks: 20\n"
+         "Section A\nAnswer all questions.\n1. State sampling theorem conditions. [10]\n"
+         "Section B\nAnswer any one question.\n2. Calculate quantization levels for b = 4. [10]\n3. Compare sampling and quantization. [10]\n"),
+    ]
+    driver = webdriver.Chrome(options=_chrome_options())
+    wait = WebDriverWait(driver, 15)
+
+    def button(label):
+        return By.XPATH, f"//button[normalize-space()='{label}']"
+
+    try:
+        driver.get(live_server_url + "/final")
+        wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, "input[maxlength='120']"))).send_keys("Mock Simulation Course")
+        wait.until(EC.element_to_be_clickable(button("Create course"))).click()
+        for name, role, content in documents:
+            path = tmp_path / name
+            path.write_text(content, encoding="utf-8")
+            role_select = wait.until(EC.element_to_be_clickable((By.XPATH, "//label[contains(normalize-space(.), 'Document role')]/select")))
+            Select(role_select).select_by_value(role)
+            driver.find_element(By.CSS_SELECTOR, "input[type=file]").send_keys(str(path))
+            wait.until(EC.element_to_be_clickable(button("Upload document"))).click()
+            wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".course-documents"), name))
+
+        wait.until(EC.element_to_be_clickable(button("Analyze course"))).click()
+        wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".exam-panel"), "Analysis queued"))
+        worker = subprocess.run(
+            [sys.executable, "-m", "app.workspace.worker", "--once"],
+            cwd=Path(__file__).resolve().parent.parent / "backend",
+            env={**os.environ, "SLIDEPILOT_DB_PATH": str(tmp_path / "e2e.db"),
+                 "SLIDEPILOT_WORKSPACE_DIR": str(tmp_path / "files"), "SLIDEPILOT_FINAL_GEMINI_MODEL": ""},
+            capture_output=True, text=True, timeout=15, check=False,
+        )
+        assert worker.returncode == 0, worker.stderr
+
+        wait.until(EC.element_to_be_clickable(button("Exam simulation"))).click()
+        wait.until(EC.visibility_of_element_located((By.ID, "blueprint-heading")))
+        assert "Historically inferred" in driver.find_element(By.CSS_SELECTOR, ".simulation-panel").text
+
+        wait.until(EC.element_to_be_clickable(button("Generate historical mock"))).click()
+        wait.until(EC.element_to_be_clickable(button("Start examination session"))).click()
+        wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, '[data-testid="sim-timer"]')))
+        assert "Selected marks: 10 / 20" in driver.find_element(By.CSS_SELECTOR, ".simulation-timer-bar").text
+
+        # Navigate to first Section B optional question and select it
+        nav_buttons = driver.find_elements(By.CSS_SELECTOR, ".simulation-nav-btn")
+        assert len(nav_buttons) == 3
+        nav_buttons[1].click()
+        sel_checkbox = wait.until(EC.element_to_be_clickable((By.XPATH, "//label[contains(., 'Selected for attempt')]/input")))
+        sel_checkbox.click()
+        wait.until(lambda d: "Selected marks: 20 / 20" in d.find_element(By.CSS_SELECTOR, ".simulation-timer-bar").text)
+
+        wait.until(EC.element_to_be_clickable(button("Complete examination"))).click()
+        wait.until(EC.visibility_of_element_located((By.ID, "post-review-heading")))
+        Select(driver.find_element(By.CSS_SELECTOR, "select[name^='outcome-']")).select_by_value("stuck")
+        wait.until(EC.element_to_be_clickable(button("Save post-exam review"))).click()
+        wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".simulation-panel"), "Self-reported assessment"))
+        assert "Reviewed" in driver.find_element(By.CSS_SELECTOR, ".simulation-panel").text
+    finally:
+        driver.quit()

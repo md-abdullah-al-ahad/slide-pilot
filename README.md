@@ -53,6 +53,8 @@ Choose **Analyze course** after selecting a current syllabus. The analysis suppl
 
 After analysis, open **Study roadmap** to set the examination date and availability, follow daily sessions, record practice, and export Markdown, JSON or a calendar. See the [Phase 3 roadmap and API guide](docs/final-exam-phase-3.md).
 
+Open **Exam simulation** to inspect or adjust the examination blueprint, run past-paper or topic/family practice, generate validated historical or AI-grounded mocks, track timed attempts on physical paper, submit self-reported post-exam reviews, and schedule mock sessions in your roadmap. See the [Phase 4 simulation and mock exam guide](docs/final-exam-phase-4.md).
+
 ## Verification & CI
 - Backend unit, mock, and OpenAPI contract tests: `pytest -W error --cov=app --cov-fail-under=85 -v`
 - Frontend TypeScript, Vitest, and Vite build: `npx tsc --noEmit && npm test -- --run && npm run build`

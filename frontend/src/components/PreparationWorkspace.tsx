@@ -60,10 +60,25 @@ export function PreparationWorkspace({ context, analysisId, analysis }: {
     }
   }
 
-  function generate(settings: Settings, preparation: Record<string, number>, completed: string[], useModel: boolean) {
+  function generate(
+    settings: Settings,
+    preparation: Record<string, number>,
+    completed: string[],
+    useModel: boolean,
+    mockOptions?: {
+      includeMockExams: number;
+      mockDurationMinutes: number | null;
+      reviewMinutes: number;
+      applySimulationOutcomes: boolean;
+    },
+  ) {
     void update(() => saveRoadmap(context.courseId, {
       analysis_id: analysisId, settings, preparation, completed_topics: completed, use_model: useModel,
       previous_revision_id: roadmap?.revision.id,
+      include_mock_exams: mockOptions?.includeMockExams ?? 0,
+      mock_duration_minutes: mockOptions?.mockDurationMinutes ?? null,
+      include_mock_review_minutes: mockOptions?.reviewMinutes ?? 30,
+      apply_simulation_outcomes: mockOptions?.applySimulationOutcomes ?? true,
     }), true);
   }
 

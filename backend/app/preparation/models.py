@@ -9,7 +9,7 @@ from pydantic import Field, StringConstraints, model_validator
 from app.final_exam.models import Record, Source, TopicHistory
 
 Depth = Literal["skim", "core", "deep_dive", "practice_intensive"]
-TaskKind = Literal["study", "practice", "revision", "final_revision"]
+TaskKind = Literal["study", "practice", "revision", "final_revision", "mock_exam", "mock_review"]
 TopicStatus = Literal["comprehensive", "reduced", "deferred", "completed"]
 TaskStatus = Literal["completed", "missed", "pending"]
 Outcome = Literal["solved", "partial", "stuck", "reviewed"]
@@ -52,6 +52,10 @@ class RoadmapRequest(Record):
     use_model: bool = False
     preparation: dict[Identifier, Level] = Field(default_factory=dict, max_length=300)
     completed_topics: list[Identifier] = Field(default_factory=list, max_length=300)
+    include_mock_exams: int = Field(default=0, ge=0, le=5)
+    mock_duration_minutes: int | None = Field(default=None, ge=15, le=360)
+    include_mock_review_minutes: int = Field(default=30, ge=0, le=180)
+    apply_simulation_outcomes: bool = True
 
 
 class StudyAction(Record):
