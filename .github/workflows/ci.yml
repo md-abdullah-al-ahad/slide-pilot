@@ -45,6 +45,6 @@ jobs:
           npm run build
 
       # The legacy workflow suite is retained for the subsequent workspace stages.
-      - name: Run Stage 1 Selenium shell tests
+      - name: Run Selenium workspace and document tests
         working-directory: backend
-        run: pytest ../e2e/test_frontend_shell_e2e.py -v
+        run: pytest ../e2e/test_frontend_shell_e2e.py ../e2e/test_document_library_e2e.py -v

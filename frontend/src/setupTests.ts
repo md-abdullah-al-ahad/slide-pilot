@@ -21,3 +21,7 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => true,
   }),
 });
+
+// jsdom does not implement the pointer capture and scroll methods used by Radix Select.
+HTMLElement.prototype.hasPointerCapture ??= () => false;
+HTMLElement.prototype.scrollIntoView ??= () => {};

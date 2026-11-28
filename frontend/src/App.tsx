@@ -8,11 +8,26 @@ import {
 } from "react-router";
 import { WorkspaceLayout } from "@/components/layout/WorkspaceLayout";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CoursePage, NotFoundPage, PreparationPage } from "@/pages/StudyPages";
 
 const CoursesPage = lazy(() =>
   import("@/pages/CoursesPage").then(({ CoursesPage }) => ({
     default: CoursesPage,
+  })),
+);
+
+const CoursePage = lazy(() =>
+  import("@/pages/StudyPages").then(({ CoursePage }) => ({
+    default: CoursePage,
+  })),
+);
+const PreparationPage = lazy(() =>
+  import("@/pages/StudyPages").then(({ PreparationPage }) => ({
+    default: PreparationPage,
+  })),
+);
+const NotFoundPage = lazy(() =>
+  import("@/pages/StudyPages").then(({ NotFoundPage }) => ({
+    default: NotFoundPage,
   })),
 );
 

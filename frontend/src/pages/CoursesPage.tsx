@@ -86,7 +86,13 @@ const columns = helper.columns([
   }),
 ]);
 
-function CoursesTable({ courses }: { courses: Course[] }) {
+function CoursesTable({
+  courses,
+  selectedCourseId,
+}: {
+  courses: Course[];
+  selectedCourseId?: string;
+}) {
   const [search, setSearch] = useState("");
   const table = useTable({
     features,
@@ -142,7 +148,12 @@ function CoursesTable({ courses }: { courses: Course[] }) {
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
-              <TableRow key={row.id}>
+              <TableRow
+                key={row.id}
+                data-state={
+                  row.id === selectedCourseId ? "selected" : undefined
+                }
+              >
                 {row.getAllCells().map((cell) => (
                   <TableCell key={cell.id} className="px-3 py-1">
                     <table.FlexRender cell={cell} />
@@ -165,7 +176,7 @@ function CoursesTable({ courses }: { courses: Course[] }) {
 }
 
 export function CoursesPage() {
-  const { courses, coursesPending, coursesError, refreshCourses } =
+  const { courses, course, coursesPending, coursesError, refreshCourses } =
     useOutletContext<WorkspaceContext>();
 
   return (
@@ -203,7 +214,9 @@ export function CoursesPage() {
           description="Create a course to organize its syllabus, lecture materials, and past papers."
         />
       )}
-      {courses.length > 0 && <CoursesTable courses={courses} />}
+      {courses.length > 0 && (
+        <CoursesTable courses={courses} selectedCourseId={course?.id} />
+      )}
     </section>
   );
 }

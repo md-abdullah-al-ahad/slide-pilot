@@ -28,7 +28,20 @@ function mockCourses(initial: Course[]) {
       return Response.json(course, { status: 201 });
     }
     if (url === "/api/courses") return Response.json(courses);
-    if (String(url).endsWith("/documents")) return Response.json([]);
+    if (String(url).endsWith("/documents/doc-1"))
+      return Response.json({
+        id: "doc-1",
+        course_id: "signals",
+        filename: "Lecture.md",
+        role: "lecture",
+        format: "markdown",
+        status: "ready",
+        page_count: 1,
+        text_page_count: 1,
+        error: null,
+      });
+    if (/\/(documents|analyses|roadmaps|sessions)$/.test(String(url)))
+      return Response.json([]);
     throw new Error("Unexpected request: " + String(url));
   });
   vi.stubGlobal("fetch", mock);
@@ -138,5 +151,5 @@ it("retains the course context on the legacy CT document link", async () => {
   ).toBeInTheDocument();
   expect(
     await screen.findByRole("link", { name: "Back to course documents" }),
-  ).toHaveAttribute("href", "/courses/signals/documents");
+  ).toHaveAttribute("href", "/courses/signals/documents?document=doc-1");
 });

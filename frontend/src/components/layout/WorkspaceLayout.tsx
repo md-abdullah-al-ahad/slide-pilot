@@ -1,5 +1,5 @@
 /* Layout adapted from Circle by lndev-ui. See public/licenses/circle.txt. */
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, Check, ChevronsUpDown, Layers, Palette } from "lucide-react";
 import {
@@ -43,6 +43,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { coursesQuery } from "@/features/courses/queries";
 import { readPreference, writePreference } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
@@ -354,19 +355,31 @@ export function WorkspaceLayout() {
             tabIndex={-1}
             className="min-h-0 w-full flex-1 overflow-auto"
           >
-            <Outlet
-              context={
-                {
-                  courses,
-                  course,
-                  coursesPending: isPending,
-                  coursesError: error,
-                  refreshCourses: () => {
-                    void refetch();
-                  },
-                } satisfies WorkspaceContext
+            <Suspense
+              fallback={
+                <div className="p-6">
+                  <Skeleton
+                    role="status"
+                    aria-label="Loading workspace"
+                    className="h-12 w-full"
+                  />
+                </div>
               }
-            />
+            >
+              <Outlet
+                context={
+                  {
+                    courses,
+                    course,
+                    coursesPending: isPending,
+                    coursesError: error,
+                    refreshCourses: () => {
+                      void refetch();
+                    },
+                  } satisfies WorkspaceContext
+                }
+              />
+            </Suspense>
           </main>
         </div>
       </div>
