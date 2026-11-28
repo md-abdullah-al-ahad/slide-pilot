@@ -49,7 +49,9 @@ Open **Final Exam Preparation** and create a course. Upload a syllabus, lecture,
 
 Use `.venv/bin/python -m app.workspace.worker --once` to process the current queue and exit. The API and worker share `backend/slide_pilot.db` and the private `backend/workspace-data/` directory by default. Set `SLIDEPILOT_DB_PATH` and `SLIDEPILOT_WORKSPACE_DIR` for both processes to use alternate locations. The existing CT Gemini integration accepts an optional `GEMINI_MODEL` override alongside `GEMINI_API_KEY`. When enabled, CT synthesis sends selected phase text to Gemini, including when the source is a course document. Library extraction itself stays local.
 
-This pilot provides course and document intake with local text extraction. Image-only PDFs remain available for source inspection with a scan status. The examination analysis and roadmap milestones are tracked in the [product expansion plan](docs/product-expansion.md).
+Choose **Analyze course** after selecting a current syllabus. The analysis supplies syllabus coverage, separate priority and importance scores, past-paper trends and a question bank with original sources. Local scan processing uses Poppler and Tesseract. Gemini assistance is optional. See [Phase 2 operations, API and limitations](docs/final-exam-phase-2.md) and the [product expansion plan](docs/product-expansion.md).
+
+After analysis, open **Study roadmap** to set the examination date and availability, follow daily sessions, record practice, and export Markdown, JSON or a calendar. See the [Phase 3 roadmap and API guide](docs/final-exam-phase-3.md).
 
 ## Verification & CI
 - Backend unit, mock, and OpenAPI contract tests: `pytest -W error --cov=app --cov-fail-under=85 -v`

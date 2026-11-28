@@ -7,8 +7,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.courses import router as courses_router
+from app.api.final_exam import router as final_exam_router
+from app.api.preparation import router as preparation_router
 from app.api.routes import router
+from app.final_exam.service import FinalExamService
 from app.generation.synthesizer import StudySynthesizerAdapter
+from app.preparation.service import RoadmapService
+from app.preparation.storage import RoadmapConflict
 from app.registry import APP_VERSION
 from app.service import SlidePilotService
 from app.workspace.library import (
@@ -46,8 +51,18 @@ def create_app(
         synthesizer_adapter=synthesizer_adapter,
     )
     app.state.course_library = library
+    app.state.final_exam = FinalExamService(library)
+    app.state.final_exam.initialize()
+    app.state.roadmaps = RoadmapService(app.state.final_exam)
+    app.state.roadmaps.store.initialize()
     app.include_router(router)
     app.include_router(courses_router)
+    app.include_router(final_exam_router)
+    app.include_router(preparation_router)
+
+    @app.exception_handler(RoadmapConflict)
+    def roadmap_conflict(request: Request, exc: RoadmapConflict) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
 
     @app.exception_handler(WorkspaceNotFound)
     def workspace_not_found(request: Request, exc: WorkspaceNotFound) -> JSONResponse:

@@ -85,6 +85,14 @@ class CourseLibrary:
         self._owner_id = owner_id
         self._storage_dir = storage_dir / sha256(owner_id.encode("utf-8")).hexdigest()
 
+    @property
+    def database_path(self) -> Path:
+        return self._db_path
+
+    @property
+    def owner_id(self) -> str:
+        return self._owner_id
+
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
         conn = sqlite3.connect(self._db_path)

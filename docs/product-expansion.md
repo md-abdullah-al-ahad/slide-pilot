@@ -16,8 +16,8 @@ Reliable extraction and mapping can publish automatically. Review is reserved fo
 | --- | --- | --- |
 | 0 | CT compatibility checks and evaluation design | Existing backend, frontend and browser checks pass. A stored CT plan and its progress and exports survive an app restart. |
 | 1 | Local course library and independent CT and Final Exam entry points | New course uploads preserve physical PDF pages and text line locators. CT can generate from a ready lecture document in the library. Duplicate uploads reuse extraction. Interrupted processing can resume. Existing CT API and exports pass regressions. |
-| 2 | Source-backed syllabus, question and structure analysis | Published questions, recurrence, marks and structure can be traced to their sources. Optional sections, different paper formats and syllabus changes have targeted tests. Flagged decisions can be corrected. |
-| 3 | Explainable priorities, study instructions and progress | Both scores expose their evidence and parameters. Plans fit availability and retain progress during replanning. Each scheduled study task identifies what to do, its depth, sources and time. |
+| 2 | Source-backed syllabus, question and structure analysis with both topic scores | Published questions, recurrence, marks and structure can be traced to their sources. Optional sections, different paper formats and syllabus changes have targeted tests. Flagged decisions can be corrected. |
+| 3 | Time-budgeted study instructions and progress | Plans use the published Phase 2 evidence, fit availability and retain progress during replanning. Each scheduled study task identifies what to do, its depth, sources and time. |
 | 4 | Timed practice and later mock generation | Practice sets enforce supported choice rules. Any generated items have an explicit origin and pass blueprint and quality checks. |
 
 ## Evaluation protocol
@@ -85,3 +85,7 @@ The initial worker supports local PDF text and UTF-8 Markdown and TXT. The pilot
 - Phase 0 added CT persistence and export compatibility checks, the expanded requirements, and an evaluation protocol. The isolated run passed 24 backend tests at 93.81% coverage, TypeScript, Vitest, the production build, and the original Chromium flow.
 - Phase 1 added the shared library, course and source APIs, isolated worker, source inspection and course document handoff to CT. The existing Gemini adapter accepts an optional model setting without changing its default. Model selection and live evaluation are pending user supplied documents and configured credentials.
 - Phase 1 verification on Python 3.12 and Node 22 passed 31 backend tests at 95.15% coverage, TypeScript, Vitest, the production build, and both Chromium journeys. The OpenAPI comparison matched all 8 existing paths and 13 existing schemas. The new browser journey created a course, uploaded a synthetic lecture, ran the worker, inspected the source, generated a CT plan, and confirmed the plan was saved.
+
+- Phase 2 added evidence processing and OCR, syllabus and coverage mapping, historical examination intelligence, the question bank, separate topic scores and targeted correction revisions. See the [Phase 2 implementation and operations](final-exam-phase-2.md).
+
+- Phase 3 added snapshot-based study guidance, constrained scheduling, persistent progress, versioned replanning and roadmap exports. See the [Phase 3 implementation and operations](final-exam-phase-3.md).
