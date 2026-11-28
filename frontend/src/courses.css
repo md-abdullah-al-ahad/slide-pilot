@@ -46,8 +46,14 @@
 }
 
 .course-document {
-  padding: 14px 0;
+  padding: 14px 12px;
+  margin-inline: -12px;
   border-bottom: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+
+.course-document:hover {
+  background: var(--bg-subtle);
 }
 
 .course-document-header {
@@ -138,6 +144,7 @@
   border-radius: var(--radius-2xl);
   background: var(--bg-surface);
   overflow: hidden;
+  box-shadow: var(--shadow-md);
 }
 
 .course-setup-form,
@@ -164,7 +171,20 @@
 }
 
 .course-setup-materials {
-  background: var(--accent-subtle);
+  background: var(--accent-hover);
+  color: #eaf4ee;
+}
+
+.course-setup-materials h3 {
+  color: #fff;
+}
+
+.course-setup-materials p {
+  color: #bcd8c8 !important;
+}
+
+.course-setup-materials svg {
+  color: #9fd3b6 !important;
 }
 
 .course-setup-materials ul {
