@@ -69,10 +69,12 @@ export function SimulationWorkspace({
   context,
   analysisId,
   analysis,
+  onFocusModeChange,
 }: {
   context: SourceContext;
   analysisId: string;
   analysis: AnalysisResult;
+  onFocusModeChange?: (focused: boolean) => void;
 }) {
   const [blueprint, setBlueprint] = useState<ExamBlueprint | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
@@ -89,6 +91,17 @@ export function SimulationWorkspace({
 
   const topicTitles = new Map(analysis.topics.map((t) => [t.id, t.title]));
   const familyTitles = new Map(analysis.families.map((f) => [f.id, f.title]));
+  const isRunningExam = Boolean(
+    activeSession && (activeSession.status === "in_progress" || activeSession.status === "paused"),
+  );
+  const isEnded = Boolean(
+    activeSession && (activeSession.status === "completed" || activeSession.status === "timed_out"),
+  );
+
+  useEffect(() => {
+    onFocusModeChange?.(isRunningExam);
+    return () => onFocusModeChange?.(false);
+  }, [isRunningExam, onFocusModeChange]);
 
   useEffect(() => {
     let active = true;
@@ -267,14 +280,22 @@ export function SimulationWorkspace({
     }
   }
 
-  if (loading) return <p role="status">Loading examination simulator…</p>;
+  if (loading) return <p className="muted" role="status">Loading examination simulator…</p>;
 
   return (
     <section className="simulation-panel" aria-labelledby="simulation-heading">
-      <h3 id="simulation-heading">Examination simulation and mock exams</h3>
+      {!isRunningExam && (
+        <div className="section-header" style={{ marginBottom: 0 }}>
+          <div>
+            <h3 id="simulation-heading">Examination simulation and mock exams</h3>
+            <p className="muted">Verify structure rules, assemble historical or AI-grounded papers, and sit focused timed mocks.</p>
+          </div>
+        </div>
+      )}
+
       {error && <p className="error-banner" role="alert">{error}</p>}
 
-      {blueprint && (
+      {!activeSession && blueprint && (
         <BlueprintPanel
           blueprint={blueprint}
           topicTitles={topicTitles}
@@ -296,34 +317,45 @@ export function SimulationWorkspace({
 
       {!activeSession && (
         <section className="simulation-banner" aria-labelledby="generate-sim-heading">
-          <h4 id="generate-sim-heading">Start practice or generate a mock examination</h4>
-          <div className="course-controls">
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={busy || !blueprint?.confirmed}
-              onClick={() => void handleGenerateMock("historical_mock")}
-            >
-              Generate historical mock
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={busy || !blueprint?.confirmed}
-              onClick={() => void handleGenerateMock("ai_mock")}
-            >
-              Generate AI mock
-            </button>
+          <div className="toolbar-between">
+            <div>
+              <h4 id="generate-sim-heading">Start practice or generate a mock examination</h4>
+              <p className="muted">
+                Choose a deterministic historical mock or generate fresh practice questions anchored to recurring exam patterns.
+              </p>
+            </div>
+            <div className="toolbar-row">
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={busy || !blueprint?.confirmed}
+                onClick={() => void handleGenerateMock("historical_mock")}
+              >
+                Generate historical mock
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy || !blueprint?.confirmed}
+                onClick={() => void handleGenerateMock("ai_mock")}
+              >
+                Generate AI mock
+              </button>
+            </div>
           </div>
+
           {!blueprint?.confirmed && (
-            <p className="muted">
+            <p className="warning-banner">
               Confirm or adjust the blueprint above before generating a full mock examination. Targeted and past-paper practice remain available below.
             </p>
           )}
 
-          <form className="exam-filter-form" onSubmit={(e) => void handlePractice(e)}>
-            <h5>Past-paper and targeted practice</h5>
-            <div className="exam-filter-grid">
+          <form
+            onSubmit={(e) => void handlePractice(e)}
+            style={{ paddingTop: 12, borderTop: "1px solid var(--border-hairline)" }}
+          >
+            <h5 style={{ fontSize: "var(--text-sm)", marginBottom: 8 }}>Past-paper and targeted practice</h5>
+            <div className="exam-filter-grid" style={{ paddingTop: 0 }}>
               <label className="field">
                 Practice mode
                 <select
@@ -382,7 +414,9 @@ export function SimulationWorkspace({
                 </label>
               )}
             </div>
-            <button className="btn btn-secondary" disabled={busy}>Assemble practice set</button>
+            <div style={{ marginTop: 10 }}>
+              <button className="btn btn-secondary btn-sm" disabled={busy}>Assemble practice set</button>
+            </div>
           </form>
         </section>
       )}
@@ -414,15 +448,18 @@ export function SimulationWorkspace({
         />
       )}
 
-      {sessions.length > 0 && (
+      {sessions.length > 0 && (!activeSession || isEnded) && (
         <section aria-labelledby="sim-history-heading">
-          <h4 id="sim-history-heading">Attempt history</h4>
+          <h4 id="sim-history-heading" style={{ marginBottom: 8 }}>Attempt history</h4>
           <ul className="exam-list">
             {sessions.map((item) => (
               <li key={item.id}>
                 <div className="course-document-header">
                   <div>
-                    <strong>{item.title}</strong>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                      <strong>{item.title}</strong>
+                      {item.has_review && <span className="badge badge-success">Reviewed</span>}
+                    </div>
                     <p className="muted">
                       {modeLabels[item.mode]} · {item.status.replaceAll("_", " ")} ·{" "}
                       {item.attempted_count}/{item.total_questions} attempted ·{" "}
@@ -432,7 +469,7 @@ export function SimulationWorkspace({
                   </div>
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn btn-secondary btn-sm"
                     disabled={busy}
                     onClick={() => void handleOpenSession(item.id)}
                   >
@@ -509,22 +546,47 @@ function BlueprintPanel({
     });
   }
 
+  const badgeTone = blueprint.source_kind === "official"
+    ? "badge badge-success"
+    : blueprint.source_kind === "insufficient"
+      ? "badge badge-warn"
+      : "badge badge-info";
+
   return (
     <section className="simulation-banner" aria-labelledby="blueprint-heading">
-      <h4 id="blueprint-heading">Examination blueprint</h4>
-      <p>
-        <strong>{blueprint.title}</strong> · {sourceKindLabels[blueprint.source_kind]}
-      </p>
-      <dl className="exam-counts">
-        <div><dt>Duration</dt><dd>{blueprint.duration_minutes ? `${blueprint.duration_minutes} min` : "Unspecified"}</dd></div>
-        <div><dt>Total marks</dt><dd>{blueprint.total_marks ?? "Unspecified"}</dd></div>
-        <div><dt>Sections</dt><dd>{blueprint.sections.length}</dd></div>
+      <div className="toolbar-between">
+        <div>
+          <h4 id="blueprint-heading">Examination blueprint</h4>
+          <p className="secondary-text">
+            <strong>{blueprint.title}</strong> · {sourceKindLabels[blueprint.source_kind]}
+          </p>
+        </div>
+        <span className={badgeTone}>{sourceKindLabels[blueprint.source_kind]}</span>
+      </div>
+
+      <dl className="metric-strip">
+        <div className="metric-cell">
+          <dt className="metric-label">Duration</dt>
+          <dd className="metric-value">{blueprint.duration_minutes ? `${blueprint.duration_minutes} min` : "Unspecified"}</dd>
+        </div>
+        <div className="metric-cell">
+          <dt className="metric-label">Total marks</dt>
+          <dd className="metric-value">{blueprint.total_marks ?? "Unspecified"}</dd>
+        </div>
+        <div className="metric-cell">
+          <dt className="metric-label">Sections</dt>
+          <dd className="metric-value">{blueprint.sections.length}</dd>
+        </div>
       </dl>
+
       {blueprint.notices.length > 0 && (
-        <ul>{blueprint.notices.map((n) => <li key={n}>{n}</li>)}</ul>
+        <ul className="line-list">
+          {blueprint.notices.map((n) => <li key={n} className="secondary-text">{n}</li>)}
+        </ul>
       )}
+
       {blueprint.sections.length > 0 && (
-        <ul>
+        <ul className="line-list">
           {blueprint.sections.map((sec) => (
             <li key={sec.id}>
               <strong>{sec.title}</strong> ·{" "}
@@ -537,6 +599,7 @@ function BlueprintPanel({
           ))}
         </ul>
       )}
+
       {Object.keys(blueprint.question_type_distribution).length > 0 && (
         <p className="muted">
           Question types:{" "}
@@ -558,7 +621,7 @@ function BlueprintPanel({
 
       <details>
         <summary>Adjust examination blueprint</summary>
-        <form onSubmit={handleSubmit} className="exam-filter-form">
+        <form onSubmit={handleSubmit} style={{ marginTop: 10 }}>
           <div className="exam-filter-grid">
             <label className="field">
               Duration (minutes)
@@ -668,10 +731,10 @@ function BlueprintPanel({
               </label>
             </div>
           ))}
-          <div className="course-controls">
+          <div className="toolbar-row" style={{ marginTop: 12 }}>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary btn-sm"
               onClick={() =>
                 setSections([
                   ...sections,
@@ -692,7 +755,7 @@ function BlueprintPanel({
             >
               Add section
             </button>
-            <button className="btn btn-primary" disabled={busy}>Save adjusted blueprint</button>
+            <button className="btn btn-primary btn-sm" disabled={busy}>Save adjusted blueprint</button>
           </div>
         </form>
       </details>
@@ -714,24 +777,38 @@ function ExamPreview({
   onDiscard: () => void;
 }) {
   return (
-    <section className={exam.limitation_reason ? "simulation-warning" : "simulation-banner"} aria-labelledby="exam-preview-heading">
-      <h4 id="exam-preview-heading">{exam.title}</h4>
-      <p>
-        {modeLabels[exam.mode]} · {exam.duration_minutes ? `${exam.duration_minutes} min` : "Untimed"} ·{" "}
-        {exam.total_marks !== null ? `${exam.total_marks} marks` : "Marks unallocated"}
-      </p>
+    <section
+      className={exam.limitation_reason ? "simulation-warning" : "simulation-banner"}
+      aria-labelledby="exam-preview-heading"
+    >
+      <div className="toolbar-between">
+        <div>
+          <h4 id="exam-preview-heading">{exam.title}</h4>
+          <p className="muted">
+            {modeLabels[exam.mode]} · {exam.duration_minutes ? `${exam.duration_minutes} min` : "Untimed"} ·{" "}
+            {exam.total_marks !== null ? `${exam.total_marks} marks` : "Marks unallocated"}
+          </p>
+        </div>
+        <span className={exam.contains_ai_questions ? "badge badge-accent" : "badge badge-info"}>
+          {modeLabels[exam.mode]}
+        </span>
+      </div>
       <p>{exam.disclaimer}</p>
       {exam.limitation_reason && <p role="alert"><strong>Mock limitation:</strong> {exam.limitation_reason}</p>}
       {exam.validation.semantic_advisory && <p className="muted">{exam.validation.semantic_advisory}</p>}
       <details>
-        <summary>Validation checks ({exam.validation.checks.filter((c) => c.passed).length}/{exam.validation.checks.length} passed)</summary>
-        <ul>
+        <summary>
+          Validation checks ({exam.validation.checks.filter((c) => c.passed).length}/{exam.validation.checks.length} passed)
+        </summary>
+        <ul className="line-list">
           {exam.validation.checks.map((check) => (
-            <li key={check.name}>{check.passed ? "Pass" : "Fail"} · {check.name}: {check.detail}</li>
+            <li key={check.name}>
+              <strong>{check.passed ? "Pass" : "Fail"}</strong> · {check.name}: {check.detail}
+            </li>
           ))}
         </ul>
       </details>
-      <ul>
+      <ul className="line-list">
         {exam.sections.map((sec) => (
           <li key={sec.id}>
             <strong>{sec.title}</strong> ({sec.questions.length} questions, require {sec.required_count}) —{" "}
@@ -741,7 +818,7 @@ function ExamPreview({
           </li>
         ))}
       </ul>
-      <div className="course-controls">
+      <div className="toolbar-row">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={onStart}>
           Start examination session
         </button>
@@ -812,39 +889,37 @@ function ActiveSimulation({
   }
 
   return (
-    <section aria-labelledby="active-sim-heading">
+    <section className="exam-section-stack" aria-labelledby="active-sim-heading">
       <div className="simulation-timer-bar">
         <div>
           <h4 id="active-sim-heading">{exam.title}</h4>
-          <p className="muted">
-            {exam.disclaimer}
-          </p>
-          <p>
+          <p className="muted">{exam.disclaimer}</p>
+          <p className="secondary-text">
             Status: <strong>{session.status.replaceAll("_", " ")}</strong> · Selected marks:{" "}
-            <strong>{session.selected_marks}</strong>
+            <strong className="tabular">{session.selected_marks}</strong>
             {exam.total_marks !== null ? ` / ${exam.total_marks}` : ""}
           </p>
         </div>
-        <div className="course-controls">
+        <div className="toolbar-row" style={{ alignItems: "center" }}>
           <span className="simulation-timer-clock" data-testid="sim-timer">
             {formatTimer(remaining)}
           </span>
           {session.status === "in_progress" && (
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => onAction("pause")}>
+            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => onAction("pause")}>
               Pause timer
             </button>
           )}
           {session.status === "paused" && (
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => onAction("resume")}>
+            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => onAction("resume")}>
               Resume timer
             </button>
           )}
           {!isEnded && (
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onAction("complete")}>
+            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => onAction("complete")}>
               Complete examination
             </button>
           )}
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
             Back to generator
           </button>
         </div>
@@ -861,10 +936,12 @@ function ActiveSimulation({
           <aside className="simulation-nav" aria-label="Question navigator">
             {exam.sections.map((sec) => (
               <div key={sec.id}>
-                <strong>{sec.title}</strong>
-                <p className="muted">
-                  {sec.selection_mode === "all" ? `All ${sec.questions.length}` : `Choose ${sec.required_count}`}
-                </p>
+                <div className="toolbar-between">
+                  <strong style={{ fontSize: "var(--text-sm)" }}>{sec.title}</strong>
+                  <span className="muted">
+                    {sec.selection_mode === "all" ? `All ${sec.questions.length}` : `Choose ${sec.required_count}`}
+                  </span>
+                </div>
                 <ul className="simulation-nav-list">
                   {sec.questions.map((q) => {
                     const st = session.responses[q.id];
@@ -883,7 +960,7 @@ function ActiveSimulation({
                           onClick={() => onSelectQ(q.id)}
                         >
                           <span>Q{q.label} {q.marks !== null ? `(${q.marks})` : ""}</span>
-                          <span>{badges.join("·")}</span>
+                          <span className="muted">{badges.join(" · ")}</span>
                         </button>
                       </li>
                     );
@@ -895,10 +972,12 @@ function ActiveSimulation({
 
           <article className="simulation-question-card">
             <div className="simulation-badges">
-              <span className="simulation-tag">Question {currentQuestion.label}</span>
-              {currentQuestion.marks !== null && <span className="simulation-tag">{currentQuestion.marks} marks</span>}
-              {currentQuestion.compulsory && <span className="simulation-tag">Compulsory</span>}
-              <span className={currentQuestion.origin === "ai_generated" ? "simulation-tag simulation-tag-ai" : "simulation-tag"}>
+              <span className="badge badge-info">Question {currentQuestion.label}</span>
+              {currentQuestion.marks !== null && (
+                <span className="badge tabular">{currentQuestion.marks} marks</span>
+              )}
+              {currentQuestion.compulsory && <span className="badge badge-core">Compulsory</span>}
+              <span className={currentQuestion.origin === "ai_generated" ? "badge badge-accent" : "badge"}>
                 {currentQuestion.origin_label}
               </span>
             </div>
@@ -928,37 +1007,39 @@ function ActiveSimulation({
               </details>
             )}
 
-            <p className="muted">
-              Solve mathematical derivations and written answers on physical paper. Track your question selection and attempt status below.
-            </p>
-            <div className="course-controls">
-              <label className="preparation-checkbox">
-                <input
-                  type="checkbox"
-                  checked={currentState.selected}
-                  disabled={busy || currentQuestion.compulsory}
-                  onChange={(e) => toggleField("selected", e.target.checked)}
-                />{" "}
-                Selected for attempt
-              </label>
-              <label className="preparation-checkbox">
-                <input
-                  type="checkbox"
-                  checked={currentState.attempted}
-                  disabled={busy}
-                  onChange={(e) => toggleField("attempted", e.target.checked)}
-                />{" "}
-                Attempted on paper
-              </label>
-              <label className="preparation-checkbox">
-                <input
-                  type="checkbox"
-                  checked={currentState.marked_for_review}
-                  disabled={busy}
-                  onChange={(e) => toggleField("marked_for_review", e.target.checked)}
-                />{" "}
-                Mark for review
-              </label>
+            <div className="simulation-paper-bar">
+              <p className="muted">
+                Solve mathematical derivations and written answers on physical paper. Track your question selection and attempt status below.
+              </p>
+              <div className="toolbar-row">
+                <label className="preparation-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={currentState.selected}
+                    disabled={busy || currentQuestion.compulsory}
+                    onChange={(e) => toggleField("selected", e.target.checked)}
+                  />{" "}
+                  Selected for attempt
+                </label>
+                <label className="preparation-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={currentState.attempted}
+                    disabled={busy}
+                    onChange={(e) => toggleField("attempted", e.target.checked)}
+                  />{" "}
+                  Attempted on paper
+                </label>
+                <label className="preparation-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={currentState.marked_for_review}
+                    disabled={busy}
+                    onChange={(e) => toggleField("marked_for_review", e.target.checked)}
+                  />{" "}
+                  Mark for review
+                </label>
+              </div>
             </div>
           </article>
         </div>
@@ -1034,17 +1115,21 @@ function PostExamReviewPanel({
     <section className="simulation-banner" aria-labelledby="post-review-heading">
       <h4 id="post-review-heading">Post-examination review</h4>
       {session.review ? (
-        <div>
-          <p className="simulation-warning"><strong>Self-reported assessment:</strong> {session.review.disclaimer}</p>
-          <dl className="exam-counts">
-            <div><dt>Solved</dt><dd>{session.review.solved_count}</dd></div>
-            <div><dt>Partial</dt><dd>{session.review.partial_count}</dd></div>
-            <div><dt>Could not solve</dt><dd>{session.review.stuck_count}</dd></div>
-            <div><dt>Unattempted</dt><dd>{session.review.unattempted_count}</dd></div>
+        <div className="exam-section-stack">
+          <p className="simulation-warning">
+            <strong>Self-reported assessment:</strong> {session.review.disclaimer}
+          </p>
+          <dl className="metric-strip">
+            <div className="metric-cell"><dt className="metric-label">Solved</dt><dd className="metric-value">{session.review.solved_count}</dd></div>
+            <div className="metric-cell"><dt className="metric-label">Partial</dt><dd className="metric-value">{session.review.partial_count}</dd></div>
+            <div className="metric-cell"><dt className="metric-label">Could not solve</dt><dd className="metric-value">{session.review.stuck_count}</dd></div>
+            <div className="metric-cell"><dt className="metric-label">Unattempted</dt><dd className="metric-value">{session.review.unattempted_count}</dd></div>
             {session.review.self_reported_marks_earned !== null && (
-              <div>
-                <dt>Self-assessed marks</dt>
-                <dd>{session.review.self_reported_marks_earned} / {session.review.self_reported_marks_possible}</dd>
+              <div className="metric-cell">
+                <dt className="metric-label">Self-assessed marks</dt>
+                <dd className="metric-value">
+                  {session.review.self_reported_marks_earned} / {session.review.self_reported_marks_possible}
+                </dd>
               </div>
             )}
           </dl>
@@ -1066,13 +1151,13 @@ function PostExamReviewPanel({
           {session.review.conceptual_weaknesses.length > 0 && (
             <div>
               <strong>Conceptual weaknesses</strong>
-              <ul>{session.review.conceptual_weaknesses.map((w) => <li key={w}>{w}</li>)}</ul>
+              <ul className="line-list">{session.review.conceptual_weaknesses.map((w) => <li key={w}>{w}</li>)}</ul>
             </div>
           )}
           {session.review.recommended_practice.length > 0 && (
             <div>
               <strong>Recommended follow-up practice</strong>
-              <ul className="exam-list">
+              <ul className="exam-list" style={{ marginTop: 8 }}>
                 {session.review.recommended_practice.map((rec) => (
                   <li key={rec.topic_id}>
                     <strong>{rec.topic_title}</strong> · {rec.reason}
@@ -1087,7 +1172,7 @@ function PostExamReviewPanel({
           )}
         </div>
       ) : (
-        <form onSubmit={handleReviewForm} className="exam-filter-form">
+        <form onSubmit={handleReviewForm} className="exam-section-stack">
           <p className="muted">
             Record self-reported outcomes from your physical paper attempt to update weak topics and roadmap priorities.
           </p>
@@ -1096,7 +1181,8 @@ function PostExamReviewPanel({
               const st = session.responses[q.id];
               return (
                 <li key={q.id}>
-                  <strong>Question {q.label}</strong> ({q.origin_label}{q.marks !== null ? ` · ${q.marks} marks` : ""})
+                  <strong>Question {q.label}</strong>{" "}
+                  <span className="muted">({q.origin_label}{q.marks !== null ? ` · ${q.marks} marks` : ""})</span>
                   <div className="exam-filter-grid">
                     <label className="field">
                       Outcome
@@ -1152,7 +1238,9 @@ function PostExamReviewPanel({
           <label className="preparation-checkbox">
             <input type="checkbox" name="use_model" /> Use optional model assistance for weakness summary
           </label>
-          <button className="btn btn-primary" disabled={busy}>Save post-exam review</button>
+          <div>
+            <button className="btn btn-primary" disabled={busy}>Save post-exam review</button>
+          </div>
         </form>
       )}
     </section>

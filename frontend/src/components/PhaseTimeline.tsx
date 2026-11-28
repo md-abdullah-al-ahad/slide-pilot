@@ -21,19 +21,27 @@ export function PhaseTimeline({
             ? `Slide ${phase.slide_numbers[0]}`
             : `Slides ${phase.slide_numbers[0]}–${phase.slide_numbers[phase.slide_numbers.length - 1]}`;
         const needsReview = lowConfidenceIds.includes(phase.id);
+        const stateClass = phase.completed
+          ? "phase-done"
+          : needsReview
+            ? "phase-review"
+            : "";
 
         return (
           <article
             key={phase.id}
-            className={`card phase-card ${phase.completed ? "phase-done" : ""}`}
+            className={`phase-card ${stateClass}`}
             data-testid={`phase-card-${idx}`}
           >
             <div className="phase-header">
               <div>
                 <div className="phase-meta">
-                  <span className={`badge badge-${phase.primary_depth}`}>{phase.primary_depth}</span>
-                  <span className="pill">{slideSpan}</span>
-                  <span className="pill">{phase.allocated_minutes} min</span>
+                  <span className={`badge badge-${phase.primary_depth}`}>
+                    {phase.primary_depth.replaceAll("_", " ")}
+                  </span>
+                  <span className="muted tabular">{slideSpan}</span>
+                  <span className="muted">·</span>
+                  <span className="muted tabular">{phase.allocated_minutes} min</span>
                   {needsReview && <span className="badge badge-warn">Needs Review</span>}
                 </div>
                 <h3>{phase.phase_title}</h3>
@@ -75,7 +83,7 @@ export function PhaseTimeline({
 
             <div className="phase-body">
               <div className="concepts-row">
-                <strong>Concepts to Study:</strong>
+                <span className="muted">Concepts:</span>
                 <div className="chip-list">
                   {phase.concepts_to_study.map((concept) => (
                     <span key={concept} className="concept-chip">
@@ -85,16 +93,20 @@ export function PhaseTimeline({
                 </div>
               </div>
 
-              <p>
-                <strong>What to Focus On:</strong> {phase.what_to_focus}
-              </p>
-              <p className="muted">
-                <strong>What to Skim:</strong> {phase.what_to_skim}
-              </p>
+              <div className="phase-guidance-grid">
+                <div className="phase-guidance-col">
+                  <strong>Focus On</strong>
+                  <p>{phase.what_to_focus}</p>
+                </div>
+                <div className="phase-guidance-col">
+                  <strong>Skim / Secondary</strong>
+                  <p className="secondary-text">{phase.what_to_skim}</p>
+                </div>
+              </div>
 
               {phase.cross_refs.length > 0 && (
                 <div className="prereq-box">
-                  <strong>Prerequisite Slide Links (RAG):</strong>
+                  <strong>Prerequisite Slide Links (RAG)</strong>
                   <ul>
                     {phase.cross_refs.map((ref) => (
                       <li key={`${ref.from_slide_no}-${ref.to_slide_no}`}>{ref.note}</li>

@@ -37,10 +37,10 @@ export function ExportPanel({ planId }: ExportPanelProps) {
   };
 
   return (
-    <div className="card export-panel">
-      <div className="panel-header">
+    <section className="export-panel" aria-labelledby="ct-export-heading">
+      <div className="toolbar-between">
         <div>
-          <h3>Export Study Plan</h3>
+          <h3 id="ct-export-heading">Export Study Plan</h3>
           <p className="muted">
             Download as Markdown notes, structured JSON, or an .ics calendar schedule.
           </p>
@@ -72,6 +72,6 @@ export function ExportPanel({ planId }: ExportPanelProps) {
       <pre className="export-preview" data-testid="export-preview">
         {preview}
       </pre>
-    </div>
+    </section>
   );
 }

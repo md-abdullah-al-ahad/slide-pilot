@@ -1,34 +1,122 @@
-.preparation-toolbar,
-.preparation-checkbox {
+/* Study Roadmap & Daily Planner */
+
+.preparation {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.preparation-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.preparation-actions-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
-.preparation-toolbar {
-  justify-content: space-between;
-  padding-block: 8px;
-}
-
-.preparation-checkbox { margin: 8px 0; }
-.preparation-day { max-width: 320px; }
-.preparation-form fieldset { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; min-width: 0; }
-.preparation-form textarea { width: 100%; }
-.preparation-settings { margin-block-start: 24px; border-top: 1px solid #e2e8f0; }
-.preparation-list details[open] > summary { margin-bottom: 12px; }
-.preparation-actions { padding-inline-start: 24px; }
-.preparation-actions > li { margin-block: 12px; }
-
 .preparation-metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr));
-  gap: 12px 16px;
-  padding: 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  margin: 0;
 }
 
-.preparation-metrics dt { color: #475569; font-size: .875rem; }
-.preparation-metrics dd { margin: 4px 0 0; font-size: 1.125rem; font-weight: 600; }
+.prep-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.prep-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.prep-column h4 {
+  font-size: var(--text-md);
+}
+
+.preparation-day {
+  max-width: 340px;
+}
+
+.preparation-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+}
+
+.preparation-form fieldset {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  margin: 8px 0 0;
+  background: var(--bg-surface);
+}
+
+.preparation-form legend {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 0 6px;
+}
+
+.preparation-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.preparation-list > li {
+  padding: 16px 0;
+}
+
+.preparation-actions {
+  padding-left: 20px;
+  margin: 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prep-task-steps {
+  margin: 10px 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.preparation-settings {
+  padding-top: 18px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (max-width: 820px) {
+  .prep-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

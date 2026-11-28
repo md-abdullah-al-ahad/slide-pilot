@@ -6,18 +6,20 @@ interface SlideDepthMatrixProps {
 
 export function SlideDepthMatrix({ slides }: SlideDepthMatrixProps) {
   return (
-    <div className="card">
-      <h3>Slide-by-Slide Study Depth & Time Budget</h3>
+    <section aria-labelledby="slide-matrix-heading">
+      <div className="section-header">
+        <h3 id="slide-matrix-heading">Slide-by-Slide Study Depth & Time Budget</h3>
+      </div>
       <div className="table-wrap">
-        <table className="slide-table">
+        <table className="data-table">
           <thead>
             <tr>
               <th>#</th>
               <th>Slide Title</th>
               <th>Depth Tier</th>
-              <th>Allocated</th>
-              <th>Density</th>
-              <th>Syllabus Match</th>
+              <th className="num-col">Allocated</th>
+              <th className="num-col">Density</th>
+              <th className="num-col">Syllabus Match</th>
               <th>Rule Signals</th>
             </tr>
           </thead>
@@ -28,26 +30,26 @@ export function SlideDepthMatrix({ slides }: SlideDepthMatrixProps) {
                 data-testid={`slide-row-${slide.slide_no}`}
                 className={slide.deferred ? "row-deferred" : ""}
               >
-                <td>{slide.slide_no}</td>
+                <td className="tabular muted">{slide.slide_no}</td>
                 <td>
                   {slide.title}
-                  {slide.deferred && <span className="pill pill-deferred">Deferred</span>}
+                  {slide.deferred && <span className="pill-deferred">Deferred</span>}
                 </td>
                 <td>
                   <span className={`badge badge-${slide.depth_tier}`}>{slide.depth_tier}</span>
                 </td>
-                <td>
+                <td className="num-col">
                   <strong>{slide.allocated_minutes} min</strong>
                   <span className="muted"> (rec {slide.recommended_minutes}m)</span>
                 </td>
-                <td>{Math.round(slide.density_score * 100)}%</td>
-                <td>{Math.round(slide.syllabus_score * 100)}%</td>
-                <td>{slide.reason_tags.join(", ")}</td>
+                <td className="num-col">{Math.round(slide.density_score * 100)}%</td>
+                <td className="num-col">{Math.round(slide.syllabus_score * 100)}%</td>
+                <td className="muted">{slide.reason_tags.join(", ")}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
 }

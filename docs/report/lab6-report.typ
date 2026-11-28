@@ -3,42 +3,31 @@
   margin: (x: 22mm, y: 22mm),
   numbering: "1",
 )
-#set text(font: ("Times New Roman", "Liberation Serif"), size: 10.5pt, fill: rgb("#0f172a"))
-#set par(justify: true, leading: 0.62em)
+#set text(font: ("Times New Roman", "Liberation Serif"), size: 12pt, fill: rgb("#000000"))
+#set par(justify: true, leading: 0.65em)
 #set heading(numbering: "1.")
 
 #show heading.where(level: 1): it => {
   v(0.8em)
-  text(size: 13pt, weight: "bold", it)
+  text(size: 14pt, weight: "bold", it)
   v(0.35em)
 }
 
 #show heading.where(level: 2): it => {
   v(0.55em)
-  text(size: 11pt, weight: "bold", it)
+  text(size: 13pt, weight: "bold", it)
   v(0.25em)
 }
 
-#align(center)[
-  #text(size: 11pt, weight: "bold")[Rajshahi University of Engineering & Technology] \
-  #text(size: 10.5pt)[Department of Computer Science & Engineering] \
-  #v(0.4em)
-  #text(size: 14pt, weight: "bold")[CSE 3206 – Software Engineering Sessional (22 Series)] \
-  #text(size: 12pt, weight: "bold")[Lab 6 Open-Ended Project & Reflection Report (CO4, PO12)] \
-  #v(0.5em)
-  #text(size: 10pt)[
-    *Project Title:* SlidePilot — RAG-Powered Phased Lecture Study Planner \
-    *Submitted By:* Md. Abdullah Al Ahad (Roll: 2203133, Section: C) \
-    *Instructor:* Farjana Parvin, Assistant Professor, Dept. of CSE, RUET \
-    *Date:* 27 November 2026
-  ]
-]
-
-#line(length: 100%, stroke: 0.8pt + rgb("#cbd5e1"))
+#show heading.where(level: 3): it => {
+  v(0.4em)
+  text(size: 12pt, weight: "bold", it)
+  v(0.2em)
+}
 
 = Problem Statement & Overview
 
-University students preparing for class tests and semester finals commonly face 30–60 slide lecture PDFs with uneven information density. Linear reading wastes study minutes on title, outline, and thank-you slides while leaving insufficient time for dense algorithmic or mathematical derivations. *SlidePilot* converts lecture slide decks (`.pdf`, `.md`, `.txt`) and optional syllabus/exam topics into a phased, time-budgeted study plan that answers three concrete questions: _what to study_ (ordered slide phases), _which concepts to study_ (key terms, formulas, and cross-slide prerequisite links via RAG), and _how much to study per slide_ (`Skip`, `Skim`, `Core`, or `Deep Dive` tiers fitted to the user's available minutes).
+University students preparing for class tests and semester finals commonly face 30–60 slide lecture PDFs with uneven information density. Linear reading wastes study minutes on title, outline, and thank-you slides while leaving insufficient time for dense algorithmic or mathematical derivations. *SlidePilot* converts lecture slide decks (`.pdf`, `.md`, `.txt`) and optional syllabus/exam topics into a phased, time-budgeted study plan that answers three concrete questions: what to study (ordered slide phases), which concepts to study (key terms, formulas, and cross-slide prerequisite links via RAG), and how much to study per slide (`Skip`, `Skim`, `Core`, or `Deep Dive` tiers fitted to the user's available minutes).
 
 = Software Process Model & Requirements
 
@@ -103,7 +92,7 @@ Development on `https://github.com/md-abdullah-al-ahad/slide-pilot` followed fea
 == Reflection Essay
 
 === Technical Decisions and Architectural Rationale
-Building SlidePilot taught me how to separate deterministic software engineering guarantees from probabilistic LLM synthesis. Early in the project, I considered passing an entire lecture PDF straight to a language model and asking for a study guide. However, an unconstrained LLM regularly invents arbitrary time estimates, assigns equal attention to title or outline slides, and loses track of strict minute limits. To solve that problem, I moved all structural counting (words, bullets, equations, code lines, and boilerplate detection), cross-slide prerequisite retrieval, and time-budget packing into deterministic Python modules before the synthesis step ever runs. Using the Adapter, Strategy, Factory Method, and Observer patterns kept every external dependency—including PDF extraction, `google-genai`, and SQLite persistence—behind narrow interfaces so our unit tests and continuous integration pipeline run completely offline in under a second. Choosing Swagger and OpenAPI 3.1 as my self-directed tool beyond the sessional syllabus also proved valuable: writing strict Pydantic schemas forced me to keep API contracts clean between the FastAPI backend and the TypeScript frontend.
+Building SlidePilot taught me how to separate deterministic software engineering guarantees from probabilistic LLM synthesis. Early in the project, I considered passing an entire lecture PDF straight to a language model and asking for a study guide. However, an unconstrained LLM regularly invents arbitrary time estimates, assigns equal attention to title or outline slides, and loses track of strict minute limits. To solve that problem, I moved all structural counting (words, bullets, equations, code lines, and boilerplate detection), cross-slide prerequisite retrieval, and time-budget packing into deterministic Python modules before the synthesis step ever runs. Using the Adapter, Strategy, Factory Method, and Observer patterns kept every external dependency (including PDF extraction, `google-genai`, and SQLite persistence) behind narrow interfaces so our unit tests and continuous integration pipeline run completely offline in under a second. Choosing Swagger and OpenAPI 3.1 as my self-directed tool beyond the sessional syllabus also proved valuable: writing strict Pydantic schemas forced me to keep API contracts clean between the FastAPI backend and the TypeScript frontend.
 
 === Challenges Faced and How They Were Resolved
 Three concrete engineering challenges shaped the final system. First, during tight study-budget testing (such as fitting a 15-slide AI deck into a 15-minute cram window), the sum of minimum per-tier time floors exceeded the total available budget. I resolved this by implementing a deterministic priority-deferral loop that defers lowest-priority `skim` slides first, followed by `core` and lower-priority `deep_dive` slides, while keeping the highest-priority slide active and preserving visibility of deferred slides in the UI matrix. Second, SQLite connection handling initially emitted Python `ResourceWarning` messages because `with sqlite3.connect(...)` commits transactions without closing the underlying connection handle; wrapping connections in a `@contextmanager` with `finally: conn.close()` fixed the leak under strict `-W error` test runs. Third, automating the React range slider inside headless Selenium failed under simple keystrokes, requiring a `HTMLInputElement.prototype.value` setter combined with `input` and `change` events to trigger React state updates reliably.

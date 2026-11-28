@@ -9,10 +9,13 @@ import {
 import { generateCoursePlan, getDocument } from "./api/courses";
 import type { CourseDocument, LibrarySelection } from "./api/courses";
 import type { StudyPlanResponse, StudyPlanSummary } from "./api/types";
+import { FileText, Plus } from "lucide-react";
+import { AppShell } from "./components/AppShell";
 import { DeckUpload } from "./components/DeckUpload";
 import { ExportPanel } from "./components/ExportPanel";
 import { PhaseTimeline } from "./components/PhaseTimeline";
 import { SlideDepthMatrix } from "./components/SlideDepthMatrix";
+import "./styles.css";
 
 type TabName = "phases" | "slides" | "export";
 
@@ -50,18 +53,24 @@ export default function App({ initialLibrarySelection }: AppProps) {
   useEffect(() => {
     if (!librarySelection) return;
     let active = true;
-    getDocument(librarySelection).then((document) => {
-      if (!active) return;
-      if (document.status === "ready" &&
-          (document.role === "lecture" || document.role === "supporting_material")) {
-        setLibraryDocument(document);
-      } else {
-        setError("Choose a ready lecture or supporting material from the course library.");
-      }
-    }).catch((err: Error) => {
-      if (active) setError(err.message);
-    });
-    return () => { active = false; };
+    getDocument(librarySelection)
+      .then((document) => {
+        if (!active) return;
+        if (
+          document.status === "ready" &&
+          (document.role === "lecture" || document.role === "supporting_material")
+        ) {
+          setLibraryDocument(document);
+        } else {
+          setError("Choose a ready lecture or supporting material from the course library.");
+        }
+      })
+      .catch((err: Error) => {
+        if (active) setError(err.message);
+      });
+    return () => {
+      active = false;
+    };
   }, [librarySelection]);
 
   const handleSelectFile = (file: File | null) => {
@@ -88,20 +97,21 @@ export default function App({ initialLibrarySelection }: AppProps) {
     setLoading(true);
     setError(null);
     try {
-      const plan = librarySelection && libraryDocument
-        ? await generateCoursePlan(librarySelection, {
-            syllabus_text: syllabusText,
-            available_minutes: availableMinutes,
-            study_mode: studyMode,
-            retrieval_strategy: retrievalStrategy,
-          })
-        : await generatePlan({
-            file: selectedFile,
-            syllabusText,
-            availableMinutes,
-            studyMode,
-            retrievalStrategy,
-          });
+      const plan =
+        librarySelection && libraryDocument
+          ? await generateCoursePlan(librarySelection, {
+              syllabus_text: syllabusText,
+              available_minutes: availableMinutes,
+              study_mode: studyMode,
+              retrieval_strategy: retrievalStrategy,
+            })
+          : await generatePlan({
+              file: selectedFile,
+              syllabusText,
+              availableMinutes,
+              studyMode,
+              retrievalStrategy,
+            });
       handlePlanLoaded(plan);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to generate plan.");
@@ -192,144 +202,182 @@ export default function App({ initialLibrarySelection }: AppProps) {
     ? activePlan.slide_analyses.filter((s) => s.deferred).length
     : 0;
 
-  return (
-    <div className="container">
-      <header className="topbar">
-        <div>
-          <h1>SlidePilot</h1>
-          <p className="subtitle">
-            Phased Lecture Study Planner — Deterministic Slide Depth, RAG Prerequisites & Time Budgets
-          </p>
-        </div>
-
-        <div className="topbar-actions">
-          {savedPlans.length > 0 && (
-            <select
-              aria-label="Saved study plans"
-              value={activePlan?.id ?? ""}
-              onChange={(e) => void handleSelectSaved(e.target.value)}
+  const sidebarContent = (
+    <>
+      <button
+        type="button"
+        aria-current={!activePlan ? "page" : undefined}
+        onClick={() => setActivePlan(null)}
+        className="app-subnav-link"
+      >
+        <Plus size={17} aria-hidden="true" />
+        <span>New study plan</span>
+      </button>
+      {savedPlans.length > 0 && (
+        <>
+          <p className="app-nav-label">Saved plans</p>
+          {savedPlans.map((plan) => (
+            <button
+              key={plan.id}
+              type="button"
+              aria-current={activePlan?.id === plan.id ? "page" : undefined}
+              onClick={() => void handleSelectSaved(plan.id)}
+              className="app-subnav-link"
             >
-              <option value="">Saved Plans ({savedPlans.length})</option>
-              {savedPlans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title} ({p.total_allocated_minutes}m)
-                </option>
-              ))}
-            </select>
-          )}
-          <a href="/docs" target="_blank" rel="noreferrer" className="btn btn-secondary">
-            OpenAPI Docs
-          </a>
-        </div>
-      </header>
-
-      <DeckUpload
-        selectedFile={selectedFile}
-        selectedDocumentName={libraryDocument?.filename}
-        onClearDocument={() => handleSelectFile(null)}
-        syllabusText={syllabusText}
-        availableMinutes={availableMinutes}
-        studyMode={studyMode}
-        retrievalStrategy={retrievalStrategy}
-        loading={loading}
-        onFileChange={handleSelectFile}
-        onSyllabusChange={setSyllabusText}
-        onMinutesChange={setAvailableMinutes}
-        onModeChange={setStudyMode}
-        onRetrievalChange={setRetrievalStrategy}
-        onGenerate={() => void handleGenerate()}
-        onLoadDemo={() => void handleLoadDemo()}
-      />
-
-      {error && (
-        <div className="error-banner" role="alert">
-          {error}
-        </div>
+              <FileText size={17} aria-hidden="true" />
+              <span>{plan.title}</span>
+              <small>{plan.total_allocated_minutes}m</small>
+            </button>
+          ))}
+        </>
       )}
+    </>
+  );
 
-      {activePlan && (
-        <main className="workspace">
-          <section className="card summary-bar">
-            <div className="kpi-grid">
-              <div className="kpi">
-                <span className="kpi-label">Deck</span>
-                <strong>{activePlan.title}</strong>
-              </div>
-              <div className="kpi">
-                <span className="kpi-label">Allocated Time</span>
-                <strong data-testid="summary-allocated-minutes">
-                  {activePlan.total_allocated_minutes} / {activePlan.available_minutes} min
-                </strong>
-              </div>
-              <div className="kpi">
-                <span className="kpi-label">Completion</span>
-                <strong data-testid="summary-completion-pct">{activePlan.completion_pct}%</strong>
-              </div>
-              <div className="kpi">
-                <span className="kpi-label">Skipped / Deferred</span>
-                <strong>
-                  {skippedCount} skipped, {deferredCount} deferred
-                </strong>
-              </div>
-            </div>
+  const headerActions = savedPlans.length > 0 ? (
+    <select
+      aria-label="Saved study plans"
+      value={activePlan?.id ?? ""}
+      onChange={(e) => void handleSelectSaved(e.target.value)}
+      className="h-8 text-xs bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 text-on-surface"
+    >
+      <option value="">Saved Plans ({savedPlans.length})</option>
+      {savedPlans.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.title} ({p.total_allocated_minutes}m)
+        </option>
+      ))}
+    </select>
+  ) : undefined;
 
-            <div className="rebudget-row">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                data-testid="rebudget-btn"
-                disabled={loading}
-                onClick={() => void handleRebudget()}
-              >
-                Re-Budget Active Plan ({availableMinutes}m / {studyMode})
-              </button>
+  return (
+    <AppShell
+      mode="ct"
+      courseId={librarySelection?.courseId}
+      pageSubtitle={activePlan ? "Study plan" : "New study plan"}
+      sidebarContent={sidebarContent}
+      headerActions={headerActions}
+    >
+      <div className="ct-workspace">
+        <header className="page-intro">
+          <h1>{activePlan?.title ?? "Turn slides into a study plan"}</h1>
+          {!activePlan && <p>Add a lecture deck and set your study time. SlidePilot will show you what to focus on, skim, or skip.</p>}
+        </header>
+        <DeckUpload
+          selectedFile={selectedFile}
+          selectedDocumentName={libraryDocument?.filename}
+          onClearDocument={() => handleSelectFile(null)}
+          syllabusText={syllabusText}
+          availableMinutes={availableMinutes}
+          studyMode={studyMode}
+          retrievalStrategy={retrievalStrategy}
+          loading={loading}
+          onFileChange={handleSelectFile}
+          onSyllabusChange={setSyllabusText}
+          onMinutesChange={setAvailableMinutes}
+          onModeChange={setStudyMode}
+          onRetrievalChange={setRetrievalStrategy}
+          onGenerate={() => void handleGenerate()}
+          onLoadDemo={() => void handleLoadDemo()}
+        />
 
-              <div className="tab-group" role="tablist">
+        {error && (
+          <div className="error-banner" role="alert">
+            {error}
+          </div>
+        )}
+
+        {activePlan && (
+          <section className="workspace" aria-label="Study plan">
+            <section className="summary-bar">
+              <div className="metric-strip">
+                <div className="metric-cell">
+                  <span className="metric-label">Deck</span>
+                  <strong className="metric-value" style={{ fontSize: "0.95rem" }}>
+                    {activePlan.title}
+                  </strong>
+                </div>
+                <div className="metric-cell">
+                  <span className="metric-label">Allocated Time</span>
+                  <strong className="metric-value" data-testid="summary-allocated-minutes">
+                    {activePlan.total_allocated_minutes} / {activePlan.available_minutes} min
+                  </strong>
+                </div>
+                <div className="metric-cell">
+                  <span className="metric-label">Completion</span>
+                  <strong className="metric-value" data-testid="summary-completion-pct">
+                    {activePlan.completion_pct}%
+                  </strong>
+                </div>
+                <div className="metric-cell">
+                  <span className="metric-label">Skipped / Deferred</span>
+                  <strong className="metric-value" style={{ fontSize: "0.95rem" }}>
+                    {skippedCount} skipped, {deferredCount} deferred
+                  </strong>
+                </div>
+              </div>
+
+              <div className="rebudget-row">
                 <button
                   type="button"
-                  role="tab"
-                  data-testid="tab-phases"
-                  className={`tab-btn ${activeTab === "phases" ? "active" : ""}`}
-                  onClick={() => setActiveTab("phases")}
+                  className="btn btn-secondary"
+                  data-testid="rebudget-btn"
+                  disabled={loading}
+                  onClick={() => void handleRebudget()}
                 >
-                  Phased Plan ({activePlan.phases.length})
+                  Rebudget to {availableMinutes} min
                 </button>
-                <button
-                  type="button"
-                  role="tab"
-                  data-testid="tab-slides"
-                  className={`tab-btn ${activeTab === "slides" ? "active" : ""}`}
-                  onClick={() => setActiveTab("slides")}
-                >
-                  Slide Depth Matrix ({activePlan.slide_analyses.length})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  data-testid="tab-export"
-                  className={`tab-btn ${activeTab === "export" ? "active" : ""}`}
-                  onClick={() => setActiveTab("export")}
-                >
-                  Export
-                </button>
+
+                <div className="segmented-tabs" role="tablist" aria-label="Study plan views">
+                  <button
+                    type="button"
+                    role="tab"
+                    data-testid="tab-phases"
+                    aria-selected={activeTab === "phases"}
+                    className={activeTab === "phases" ? "active" : ""}
+                    onClick={() => setActiveTab("phases")}
+                  >
+                    Phased Plan ({activePlan.phases.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    data-testid="tab-slides"
+                    aria-selected={activeTab === "slides"}
+                    className={activeTab === "slides" ? "active" : ""}
+                    onClick={() => setActiveTab("slides")}
+                  >
+                    Slide Depth Matrix ({activePlan.slide_analyses.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    data-testid="tab-export"
+                    aria-selected={activeTab === "export"}
+                    className={activeTab === "export" ? "active" : ""}
+                    onClick={() => setActiveTab("export")}
+                  >
+                    Export
+                  </button>
+                </div>
               </div>
-            </div>
+            </section>
+
+            {activeTab === "phases" && (
+              <PhaseTimeline
+                phases={activePlan.phases}
+                lowConfidenceIds={activePlan.low_confidence_phase_ids}
+                onToggleComplete={(id, done) => void handleToggleComplete(id, done)}
+                onConfidenceChange={(id, rating) => void handleConfidenceChange(id, rating)}
+              />
+            )}
+
+            {activeTab === "slides" && <SlideDepthMatrix slides={activePlan.slide_analyses} />}
+
+            {activeTab === "export" && <ExportPanel planId={activePlan.id} />}
           </section>
-
-          {activeTab === "phases" && (
-            <PhaseTimeline
-              phases={activePlan.phases}
-              lowConfidenceIds={activePlan.low_confidence_phase_ids}
-              onToggleComplete={(id, done) => void handleToggleComplete(id, done)}
-              onConfidenceChange={(id, rating) => void handleConfidenceChange(id, rating)}
-            />
-          )}
-
-          {activeTab === "slides" && <SlideDepthMatrix slides={activePlan.slide_analyses} />}
-
-          {activeTab === "export" && <ExportPanel planId={activePlan.id} />}
-        </main>
-      )}
-    </div>
+        )}
+      </div>
+    </AppShell>
   );
 }
