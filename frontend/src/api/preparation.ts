@@ -168,7 +168,7 @@ export interface Roadmap {
   };
 }
 
-interface CreateRoadmap {
+export interface CreateRoadmap {
   analysis_id: string;
   settings: Settings;
   previous_revision_id?: string;

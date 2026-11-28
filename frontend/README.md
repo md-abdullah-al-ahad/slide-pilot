@@ -1,6 +1,6 @@
 # SlidePilot frontend
 
-The Circle-based workspace supports listing, searching, sorting, and creating courses through the existing FastAPI API. Stage 2 adds a course overview, document uploads and inspection, and preparation entry points. Stage 3 restores CT Preparation from lecture uploads and the course library.
+The Circle-based workspace supports listing, searching, sorting, and creating courses through the existing FastAPI API. Stage 2 adds a course overview, document uploads and inspection, and preparation entry points. Students can use CT Preparation from a lecture upload or the course library, and use Final Exam Preparation for syllabus analysis, scheduling, and exam practice.
 
 ## Development
 
@@ -31,6 +31,17 @@ The frontend uses the existing `/api/plans` routes for generation, saved plans, 
 
 A direct upload or legacy plan exposes its saved slide analysis and generated guidance. Its original file and extracted slide bodies are unavailable through the CT API. For a course-linked plan, clearing browser storage or switching browsers can also remove the original-document link. Rebudgeting reuses progress only for identical phase slide groups with the same study mode and retrieval strategy. Changed groups may be synthesized again by the configured provider.
 
+## Final Exam Preparation
+
+Start the FastAPI application and the document worker in separate terminals. Open **My Courses**, create a course, and upload the syllabus and any lecture, supporting material, or past-paper files. Open **Final Exam Preparation**, choose the current syllabus, and select **Analyze course**. Historical papers are optional. The workspace keeps the queued or processing analysis accessible on refresh and displays available evidence when the worker publishes a revision.
+
+- **Exam Intelligence** shows source-linked coverage, separate academic and exam preparation scores, historical statistics, paper rules, and evidence corrections. A saved correction queues a new analysis revision. Offered and required marks have separate evidence denominators.
+- **Question Bank** applies the backend filters and pagination. The question panel shows exact wording, related questions, original sources, and practice outcomes for a matching roadmap.
+- **Study Roadmap** generates a schedule from a published analysis, tracks task and topic progress, and exports Markdown, JSON, and ICS. The current revision can be replanned with updated dates, availability, and exam evidence. Earlier revisions remain accessible.
+- **Exam Practice** opens the current blueprint, historical practice sets, both mock modes, timed attempts, and self-reported reviews. Session timing is synchronized with the server. A practice fallback is labeled separately when a valid mock cannot be generated.
+
+Original PDF display uses the browser's built-in PDF renderer. When an original PDF preview is unavailable, use **Open original** or **Extracted text** in the source inspector. OCR quality, provider behavior, and academic accuracy require evaluation with the actual course materials. A configured semantic provider is required for AI-generated mocks. Historical practice and snapshot-based roadmaps run locally.
+
 ## Design system
 
 Open `/dev/design-system` in Vite development mode to inspect the components in light or dark mode. The examples use synthetic data. Tailwind theme variables live in `src/index.css`, and shadcn registry configuration lives in `components.json`.
@@ -47,4 +58,10 @@ npm test -- --run
 npm run build
 ```
 
-The API modules were recovered from Git and the historical CT and simulation tests supplied cases for the API regression suite. The Stage 1, Stage 2, and Stage 3 Selenium suites cover the shell, document workflow, and CT Preparation against isolated FastAPI databases. The CT tests use synthetic lectures and the offline synthesizer. The historical tests in `e2e/test_slide_pilot_e2e.py` target the pre-rebuild interface. Their CT coverage is superseded by `e2e/test_ct_preparation_e2e.py` and the later workflow cases remain for reference during the rebuild.
+The full Selenium suite covers the application shell, document workflow, CT Preparation, and Final Exam Preparation using isolated FastAPI databases and synthetic materials. The historical behavioral tests in `e2e/test_slide_pilot_e2e.py` use the rebuilt interface. From `backend/`, run the suite after the production build.
+
+```sh
+.venv/bin/pytest ../e2e -v
+```
+
+Set `SLIDEPILOT_SCREENSHOTS` to an existing output directory to capture the Final Exam browser walkthroughs.

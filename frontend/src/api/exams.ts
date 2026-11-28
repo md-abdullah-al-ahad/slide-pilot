@@ -159,6 +159,18 @@ export interface Notice {
   target: string | null;
 }
 
+export interface ScoringPolicy {
+  version: string;
+  academic_baseline: number;
+  syllabus_emphasis: number;
+  conceptual_role: number;
+  prerequisites: number;
+  academic_weight: number;
+  historical_marks: number;
+  recurrence: number;
+  preparation_gap: number;
+}
+
 export interface AnalysisResult {
   syllabus_document_id: string;
   syllabus_title: string;
@@ -182,7 +194,7 @@ export interface AnalysisResult {
   families: Family[];
   history: ExamHistory;
   notices: Notice[];
-  scoring: { version: string };
+  scoring: ScoringPolicy;
   preparation: Record<string, number>;
   insight: {
     text: string;
@@ -247,10 +259,12 @@ export const requestAnalysis = (
   course: string,
   syllabus: string,
   preparation: Record<string, number>,
+  scoring?: ScoringPolicy,
 ) =>
   get<Run>(analysisPath(course), {
     syllabus_document_id: syllabus,
     preparation,
+    scoring,
   });
 export const correctAnalysis = (
   course: string,

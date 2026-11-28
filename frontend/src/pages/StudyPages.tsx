@@ -1,23 +1,16 @@
 import { BookOpen, Library } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { lazy } from "react";
 import { Link, useOutletContext, useParams } from "react-router";
-import type { Course } from "@/api/courses";
 import type { WorkspaceContext } from "@/components/layout/WorkspaceLayout";
-import {
-  coursePath,
-  courseSections,
-  workspaceNav,
-} from "@/components/layout/navigation";
+import { courseSections, workspaceNav } from "@/components/layout/navigation";
 import {
   RequestError,
   WorkspaceState,
 } from "@/components/shared/WorkspaceState";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CourseMaterials } from "@/features/courses/CourseMaterials";
 import { CourseOverview } from "@/features/courses/CourseOverview";
 import { DocumentLibrary } from "@/features/documents/DocumentLibrary";
-import { documentsQuery } from "@/features/documents/queries";
 
 function CoursesLink() {
   return (
@@ -27,49 +20,44 @@ function CoursesLink() {
   );
 }
 
-function CoursePreparation({ course }: { course: Course }) {
-  const { data, error, isPending, refetch } = useQuery(
-    documentsQuery(course.id),
-  );
-  const library = coursePath(course.id, "documents");
-  if (isPending)
-    return (
-      <Skeleton
-        role="status"
-        aria-label="Loading course materials"
-        className="h-24 w-full"
-      />
-    );
-  if (error)
-    return (
-      <RequestError message={error.message} retry={() => void refetch()} />
-    );
+const FinalOverview = lazy(() =>
+  import("@/features/final-exam/FinalOverview").then(({ FinalOverview }) => ({
+    default: FinalOverview,
+  })),
+);
+const Intelligence = lazy(() =>
+  import("@/features/final-exam/Intelligence").then(({ Intelligence }) => ({
+    default: Intelligence,
+  })),
+);
+const QuestionBank = lazy(() =>
+  import("@/features/question-bank/QuestionBank").then(({ QuestionBank }) => ({
+    default: QuestionBank,
+  })),
+);
+const RoadmapWorkspace = lazy(() =>
+  import("@/features/roadmap/RoadmapWorkspace").then(
+    ({ RoadmapWorkspace }) => ({ default: RoadmapWorkspace }),
+  ),
+);
+const PracticeWorkspace = lazy(() =>
+  import("@/features/exam-practice/PracticeWorkspace").then(
+    ({ PracticeWorkspace }) => ({ default: PracticeWorkspace }),
+  ),
+);
 
-  const hasReadySyllabus = data.some(
-    (item) => item.role === "syllabus" && item.status === "ready",
-  );
-  return (
-    <section className="flex flex-col gap-3" aria-labelledby="final-materials">
-      <h2 id="final-materials" className="font-semibold">
-        Available study materials
-      </h2>
-      {!hasReadySyllabus && (
-        <p className="text-sm text-muted-foreground">
-          Add a syllabus with extractable text to prepare for analysis.
-        </p>
-      )}
-      <CourseMaterials course={course} documents={data} />
-      <Button size="sm" variant="outline" asChild className="self-start">
-        <Link to={library}>Manage documents</Link>
-      </Button>
-    </section>
-  );
-}
+const sections = {
+  intelligence: Intelligence,
+  questions: QuestionBank,
+  roadmap: RoadmapWorkspace,
+  practice: PracticeWorkspace,
+};
 
 export function PreparationPage() {
   const { course, coursesPending, coursesError, refreshCourses } =
     useOutletContext<WorkspaceContext>();
   const { icon, label } = workspaceNav[2];
+  if (course) return <FinalOverview key={course.id} course={course} />;
 
   return (
     <section className="flex max-w-4xl flex-col gap-4 px-4 py-5 sm:px-6">
@@ -80,8 +68,6 @@ export function PreparationPage() {
           aria-label="Loading course"
           className="h-12 w-full"
         />
-      ) : course ? (
-        <CoursePreparation course={course} />
       ) : coursesError ? (
         <RequestError message={coursesError.message} retry={refreshCourses} />
       ) : (
@@ -134,13 +120,13 @@ export function CoursePage() {
   if (section.id === "documents")
     return <DocumentLibrary key={course.id} course={course} />;
 
+  const Workspace = sections[section.id];
   return (
-    <section className="flex flex-col gap-4 px-4 py-5 sm:px-6">
-      <h1 className="text-xl font-semibold tracking-tight">{section.label}</h1>
-      <WorkspaceState
-        icon={section.icon}
-        title="This screen is being rebuilt"
-      />
+    <section
+      className="flex w-full max-w-6xl min-w-0 flex-col gap-4 px-4 py-5 sm:px-6"
+      key={course.id + section.id}
+    >
+      <Workspace course={course.id} />
     </section>
   );
 }

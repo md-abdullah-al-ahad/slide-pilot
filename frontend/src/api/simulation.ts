@@ -252,6 +252,8 @@ export const adjustBlueprint = (
     duration_minutes: number;
     total_marks: number;
     sections: BlueprintSection[];
+    topic_marks_distribution?: Record<string, number>;
+    question_type_distribution?: Record<string, number>;
   },
 ) => request<ExamBlueprint>(basePath(courseId, "/blueprint"), payload, "PUT");
 
@@ -284,6 +286,26 @@ export const createMock = (
     allow_practice_fallback?: boolean;
   },
 ) => request<GeneratedExam>(basePath(courseId, "/mocks"), payload);
+
+export type ExamSummary = Pick<
+  GeneratedExam,
+  | "id"
+  | "analysis_id"
+  | "mode"
+  | "title"
+  | "is_mock"
+  | "contains_ai_questions"
+  | "duration_minutes"
+  | "total_marks"
+  | "created_at"
+> & { question_count: number };
+
+export const listExams = (courseId: string) =>
+  request<ExamSummary[]>(basePath(courseId, "/exams"));
+export const getExam = (courseId: string, examId: string) =>
+  request<GeneratedExam>(
+    basePath(courseId, "/exams/" + encodeURIComponent(examId)),
+  );
 
 export const listSessions = (courseId: string) =>
   request<SessionSummary[]>(basePath(courseId, "/sessions"));

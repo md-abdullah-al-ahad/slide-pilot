@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { MathText } from "./MathText";
+import { MathText } from "@/components/shared/MathText";
 import { depths, slideLabel } from "./model";
 
 const confidenceLevels = [

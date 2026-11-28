@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MathText } from "./MathText";
+import { MathText } from "@/components/shared/MathText";
 import { depths } from "./model";
 
 function ClassificationDetails({ slide }: { slide: SlideAnalysis }) {

@@ -83,7 +83,7 @@ it("filters real courses, selects a course in the sidebar, and navigates to its 
     within(navigation).getByRole("link", { name: "Question Bank" }),
   );
   expect(
-    screen.getByRole("heading", { name: "Question Bank" }),
+    await screen.findByRole("heading", { name: "Question Bank" }),
   ).toBeInTheDocument();
   expect(
     within(navigation).getByRole("link", { name: "Question Bank" }),

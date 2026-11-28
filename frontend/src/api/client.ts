@@ -4,6 +4,23 @@ export async function parseError(res: Response): Promise<string> {
   try {
     const data = (await res.json()) as { detail?: unknown };
     if (typeof data.detail === "string" && data.detail) return data.detail;
+    if (Array.isArray(data.detail)) {
+      const errors = data.detail.flatMap((item: unknown) => {
+        if (
+          !item ||
+          typeof item !== "object" ||
+          !("msg" in item) ||
+          typeof item.msg !== "string"
+        )
+          return [];
+        const field =
+          "loc" in item && Array.isArray(item.loc)
+            ? item.loc.slice(1).join(" / ").replaceAll("_", " ")
+            : "";
+        return [field ? field + " · " + item.msg : item.msg];
+      });
+      if (errors.length) return errors.join(". ");
+    }
     return `Request failed (${res.status})`;
   } catch {
     return `Request failed (${res.status})`;
