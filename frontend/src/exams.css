@@ -18,10 +18,11 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
-  background: var(--bg-subtle);
+  padding: 14px 18px;
+  background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
 }
 
 .exam-run-controls {
@@ -155,10 +156,11 @@
 }
 
 .exam-counts div {
-  padding: 8px 10px;
-  background: var(--bg-subtle);
+  padding: 10px 12px;
+  background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .exam-counts dt {

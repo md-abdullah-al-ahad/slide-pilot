@@ -8,9 +8,9 @@
 
 .simulation-banner {
   padding: 18px 20px;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  background: var(--bg-surface);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--accent-subtle) 45%, var(--bg-surface));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -44,7 +44,7 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.05);
+  box-shadow: var(--shadow-md);
 }
 
 .simulation-timer-clock {
@@ -74,8 +74,9 @@
   gap: 14px;
   padding: 14px;
   border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
-  background: var(--bg-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .simulation-nav-list {
@@ -102,15 +103,16 @@
 .simulation-nav-btn[aria-current="step"] {
   background: var(--accent-subtle);
   color: var(--accent-hover);
-  border-color: #c3c0ff;
+  border-color: var(--accent-border);
   font-weight: 600;
 }
 
 .simulation-question-card {
   padding: 24px;
   border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: 14px;

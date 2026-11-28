@@ -42,9 +42,29 @@ export function SlideDepthMatrix({ slides }: SlideDepthMatrixProps) {
                   <strong>{slide.allocated_minutes} min</strong>
                   <span className="muted"> (rec {slide.recommended_minutes}m)</span>
                 </td>
-                <td className="num-col">{Math.round(slide.density_score * 100)}%</td>
-                <td className="num-col">{Math.round(slide.syllabus_score * 100)}%</td>
-                <td className="muted">{slide.reason_tags.join(", ")}</td>
+                <td className="num-col">
+                  <span className="score-cell">
+                    <span className="meter-bar" aria-hidden="true">
+                      <span style={{ width: `${Math.round(slide.density_score * 100)}%` }} />
+                    </span>
+                    {Math.round(slide.density_score * 100)}%
+                  </span>
+                </td>
+                <td className="num-col">
+                  <span className="score-cell">
+                    <span className="meter-bar" aria-hidden="true">
+                      <span style={{ width: `${Math.round(slide.syllabus_score * 100)}%` }} />
+                    </span>
+                    {Math.round(slide.syllabus_score * 100)}%
+                  </span>
+                </td>
+                <td>
+                  <span className="reason-tags">
+                    {slide.reason_tags.map((tag) => (
+                      <span key={tag} className="reason-tag">{tag.replaceAll("_", " ")}</span>
+                    ))}
+                  </span>
+                </td>
               </tr>
             ))}
           </tbody>
