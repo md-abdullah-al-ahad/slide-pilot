@@ -1,8 +1,10 @@
 import { parseError } from "./client";
 import type { StudyPlanResponse } from "./types";
 
-export type DocumentRole = "syllabus" | "lecture" | "supporting_material" | "past_paper";
-export type DocumentStatus = "queued" | "processing" | "ready" | "needs_ocr" | "failed";
+export type DocumentRole =
+  "syllabus" | "lecture" | "supporting_material" | "past_paper";
+export type DocumentStatus =
+  "queued" | "processing" | "ready" | "needs_ocr" | "failed";
 
 export interface Course {
   id: string;
@@ -61,31 +63,62 @@ export function createCourse(name: string): Promise<Course> {
   });
 }
 
-export function listDocuments(courseId: string): Promise<CourseDocument[]> {
-  return fetchJson(documentsPath(courseId));
+export function listDocuments(
+  courseId: string,
+  signal?: AbortSignal,
+): Promise<CourseDocument[]> {
+  return fetchJson(documentsPath(courseId), signal ? { signal } : undefined);
 }
 
-export function uploadDocument(courseId: string, file: File, role: DocumentRole): Promise<CourseDocument> {
+export function uploadDocument(
+  courseId: string,
+  file: File,
+  role: DocumentRole,
+): Promise<CourseDocument> {
   const body = new FormData();
   body.append("file", file);
   body.append("role", role);
   return fetchJson(documentsPath(courseId), { method: "POST", body });
 }
 
-export function getDocument(selection: LibrarySelection): Promise<CourseDocument> {
-  return fetchJson(documentPath(selection));
+export function getDocument(
+  selection: LibrarySelection,
+  signal?: AbortSignal,
+): Promise<CourseDocument> {
+  return fetchJson(documentPath(selection), signal ? { signal } : undefined);
 }
 
-export function getPages(selection: LibrarySelection): Promise<DocumentPage[]> {
-  return fetchJson(documentPath(selection) + "/pages");
+export function getPages(
+  selection: LibrarySelection,
+  signal?: AbortSignal,
+): Promise<DocumentPage[]> {
+  return fetchJson(
+    documentPath(selection) + "/pages",
+    signal ? { signal } : undefined,
+  );
 }
 
 export function originalDocumentUrl(selection: LibrarySelection): string {
   return documentPath(selection) + "/original";
 }
 
-export function ctDocumentUrl({ courseId, documentId }: LibrarySelection): string {
-  return "/ct?" + new URLSearchParams({ course: courseId, document: documentId }).toString();
+export async function getOriginalText(
+  selection: LibrarySelection,
+  signal: AbortSignal,
+): Promise<string> {
+  const response = await fetch(originalDocumentUrl(selection), { signal });
+  if (!response.ok) throw new Error(await parseError(response));
+  return response.text();
+}
+
+export function ctDocumentUrl({
+  courseId,
+  documentId,
+}: LibrarySelection): string {
+  return (
+    "/ct?" +
+    new URLSearchParams({ course: courseId, document: documentId }).toString()
+  );
 }
 
 export function generateCoursePlan(

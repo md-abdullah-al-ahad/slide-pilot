@@ -52,7 +52,12 @@ export interface PlannedTopic {
   explanation: string;
   academic_risk: string | null;
   exam_risk: string | null;
-  guidance: { method: "snapshot" | "assisted"; sources: Source[]; actions: Action[]; complexity: number };
+  guidance: {
+    method: "snapshot" | "assisted";
+    sources: Source[];
+    actions: Action[];
+    complexity: number;
+  };
   question_ids: string[];
 }
 
@@ -61,7 +66,13 @@ export interface Task {
   date: string;
   start_minute: number;
   minutes: number;
-  kind: "study" | "practice" | "revision" | "final_revision" | "mock_exam" | "mock_review";
+  kind:
+    | "study"
+    | "practice"
+    | "revision"
+    | "final_revision"
+    | "mock_exam"
+    | "mock_review";
   depth: Depth | null;
   topic_ids: string[];
   title: string;
@@ -143,13 +154,21 @@ export interface Roadmap {
   task_progress: TaskProgress[];
   attempts: Attempt[];
   overview: {
-    completed_tasks: number; total_tasks: number; completed_topics: number; total_topics: number;
-    attempted_questions: number; scheduled_questions: number; spent_minutes: number; remaining_minutes: number;
-    missed_tasks: number; weak_topic_ids: string[]; material_coverage: Record<string, number>;
+    completed_tasks: number;
+    total_tasks: number;
+    completed_topics: number;
+    total_topics: number;
+    attempted_questions: number;
+    scheduled_questions: number;
+    spent_minutes: number;
+    remaining_minutes: number;
+    missed_tasks: number;
+    weak_topic_ids: string[];
+    material_coverage: Record<string, number>;
   };
 }
 
-interface CreateRoadmap {
+export interface CreateRoadmap {
   analysis_id: string;
   settings: Settings;
   previous_revision_id?: string;
@@ -162,35 +181,88 @@ interface CreateRoadmap {
   apply_simulation_outcomes?: boolean;
 }
 
-const path = (course: string, revision?: string) => "/api/courses/" + encodeURIComponent(course) + "/roadmaps"
-  + (revision ? "/" + encodeURIComponent(revision) : "");
+const path = (course: string, revision?: string) =>
+  "/api/courses/" +
+  encodeURIComponent(course) +
+  "/roadmaps" +
+  (revision ? "/" + encodeURIComponent(revision) : "");
 
-async function json<T>(url: string, body?: object, method = "POST"): Promise<T> {
-  const response = await fetch(url, body === undefined ? undefined : {
-    method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-  });
+async function json<T>(
+  url: string,
+  body?: object,
+  method = "POST",
+): Promise<T> {
+  const response = await fetch(
+    url,
+    body === undefined
+      ? undefined
+      : {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+  );
   if (!response.ok) throw new Error(await parseError(response));
   return response.json() as Promise<T>;
 }
 
-export const listRoadmaps = (course: string) => json<RevisionSummary[]>(path(course));
-export const readRoadmap = (course: string, revision: string) => json<Roadmap>(path(course, revision));
-export const saveRoadmap = (course: string, data: CreateRoadmap) => json<Roadmap>(path(course), data);
-export const saveTask = (course: string, revision: string, task: string, status: TaskStatus, actualMinutes?: number) =>
-  json<Roadmap>(path(course, revision) + "/tasks/" + encodeURIComponent(task),
-    { status, actual_minutes: actualMinutes }, "PATCH");
-export const saveTopic = (course: string, revision: string, topic: string, data: { completed?: boolean; confidence?: number | null }) =>
-  json<Roadmap>(path(course, revision) + "/topics/" + encodeURIComponent(topic), data, "PATCH");
-export const logAttempt = (course: string, revision: string, question: string, outcome: Outcome, note: string) =>
+export const listRoadmaps = (course: string) =>
+  json<RevisionSummary[]>(path(course));
+export const readRoadmap = (course: string, revision: string) =>
+  json<Roadmap>(path(course, revision));
+export const saveRoadmap = (course: string, data: CreateRoadmap) =>
+  json<Roadmap>(path(course), data);
+export const saveTask = (
+  course: string,
+  revision: string,
+  task: string,
+  status: TaskStatus,
+  actualMinutes?: number,
+) =>
+  json<Roadmap>(
+    path(course, revision) + "/tasks/" + encodeURIComponent(task),
+    { status, actual_minutes: actualMinutes },
+    "PATCH",
+  );
+export const saveTopic = (
+  course: string,
+  revision: string,
+  topic: string,
+  data: { completed?: boolean; confidence?: number | null },
+) =>
+  json<Roadmap>(
+    path(course, revision) + "/topics/" + encodeURIComponent(topic),
+    data,
+    "PATCH",
+  );
+export const logAttempt = (
+  course: string,
+  revision: string,
+  question: string,
+  outcome: Outcome,
+  note: string,
+) =>
   json<Roadmap>(path(course, revision) + "/attempts", {
-    attempt_id: crypto.randomUUID(), question_id: question, outcome, note,
+    attempt_id: crypto.randomUUID(),
+    question_id: question,
+    outcome,
+    note,
   });
-export const exportUrl = (course: string, revision: string, format: "markdown" | "json" | "ics") =>
-  path(course, revision) + "/export?format=" + format;
+export const exportUrl = (
+  course: string,
+  revision: string,
+  format: "markdown" | "json" | "ics",
+) => path(course, revision) + "/export?format=" + format;
 
 export const depthLabels: Record<Depth, string> = {
-  skim: "Skim", core: "Core", deep_dive: "Deep Dive", practice_intensive: "Practice Intensive",
+  skim: "Skim",
+  core: "Core",
+  deep_dive: "Deep Dive",
+  practice_intensive: "Practice Intensive",
 };
 export const outcomeLabels: Record<Outcome, string> = {
-  solved: "Solved", partial: "Partly solved", stuck: "Got stuck", reviewed: "Reviewed",
+  solved: "Solved",
+  partial: "Partly solved",
+  stuck: "Got stuck",
+  reviewed: "Reviewed",
 };

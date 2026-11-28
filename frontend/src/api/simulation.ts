@@ -1,7 +1,8 @@
 import { parseError } from "./client";
 import type { QuestionKind, Source } from "./exams";
 
-export type BlueprintSourceKind = "official" | "historically_inferred" | "adjusted" | "insufficient";
+export type BlueprintSourceKind =
+  "official" | "historically_inferred" | "adjusted" | "insufficient";
 export type PaperOrigin =
   | "original_paper"
   | "topic_practice"
@@ -12,14 +13,19 @@ export type PaperOrigin =
   | "historical_mock"
   | "ai_mock"
   | "practice_fallback";
-export type SessionStatus = "in_progress" | "paused" | "completed" | "timed_out";
+export type SessionStatus =
+  "in_progress" | "paused" | "completed" | "timed_out";
 export type ReviewOutcome = "solved" | "partial" | "stuck" | "unattempted";
 
 export interface BlueprintSlot {
   label: string;
   marks: number | null;
   compulsory: boolean;
-  subparts: { label: string; marks: number | null; preferred_kind: QuestionKind | null }[];
+  subparts: {
+    label: string;
+    marks: number | null;
+    preferred_kind: QuestionKind | null;
+  }[];
   preferred_topic_ids: string[];
   preferred_kind: QuestionKind | null;
 }
@@ -211,19 +217,32 @@ export interface SessionSummary {
 const basePath = (courseId: string, tail = "") =>
   "/api/courses/" + encodeURIComponent(courseId) + "/simulations" + tail;
 
-async function request<T>(url: string, body?: object, method = "POST"): Promise<T> {
+async function request<T>(
+  url: string,
+  body?: object,
+  method = "POST",
+): Promise<T> {
   const response = await fetch(
     url,
     body === undefined
       ? undefined
-      : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+      : {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
   );
   if (!response.ok) throw new Error(await parseError(response));
   return response.json() as Promise<T>;
 }
 
 export const getBlueprint = (courseId: string, analysisId: string) =>
-  request<ExamBlueprint>(basePath(courseId, "/blueprint?analysis_id=" + encodeURIComponent(analysisId)));
+  request<ExamBlueprint>(
+    basePath(
+      courseId,
+      "/blueprint?analysis_id=" + encodeURIComponent(analysisId),
+    ),
+  );
 
 export const adjustBlueprint = (
   courseId: string,
@@ -233,6 +252,8 @@ export const adjustBlueprint = (
     duration_minutes: number;
     total_marks: number;
     sections: BlueprintSection[];
+    topic_marks_distribution?: Record<string, number>;
+    question_type_distribution?: Record<string, number>;
   },
 ) => request<ExamBlueprint>(basePath(courseId, "/blueprint"), payload, "PUT");
 
@@ -240,7 +261,13 @@ export const createPractice = (
   courseId: string,
   payload: {
     analysis_id: string;
-    kind: "original_paper" | "topic" | "family" | "weak_topics" | "high_priority" | "mixed";
+    kind:
+      | "original_paper"
+      | "topic"
+      | "family"
+      | "weak_topics"
+      | "high_priority"
+      | "mixed";
     paper_id?: string;
     topic_ids?: string[];
     family_id?: string;
@@ -260,14 +287,38 @@ export const createMock = (
   },
 ) => request<GeneratedExam>(basePath(courseId, "/mocks"), payload);
 
+export type ExamSummary = Pick<
+  GeneratedExam,
+  | "id"
+  | "analysis_id"
+  | "mode"
+  | "title"
+  | "is_mock"
+  | "contains_ai_questions"
+  | "duration_minutes"
+  | "total_marks"
+  | "created_at"
+> & { question_count: number };
+
+export const listExams = (courseId: string) =>
+  request<ExamSummary[]>(basePath(courseId, "/exams"));
+export const getExam = (courseId: string, examId: string) =>
+  request<GeneratedExam>(
+    basePath(courseId, "/exams/" + encodeURIComponent(examId)),
+  );
+
 export const listSessions = (courseId: string) =>
   request<SessionSummary[]>(basePath(courseId, "/sessions"));
 
 export const startSession = (courseId: string, examId: string) =>
-  request<SimulationSession>(basePath(courseId, "/sessions"), { exam_id: examId });
+  request<SimulationSession>(basePath(courseId, "/sessions"), {
+    exam_id: examId,
+  });
 
 export const getSession = (courseId: string, sessionId: string) =>
-  request<SimulationSession>(basePath(courseId, "/sessions/" + encodeURIComponent(sessionId)));
+  request<SimulationSession>(
+    basePath(courseId, "/sessions/" + encodeURIComponent(sessionId)),
+  );
 
 export const updateSession = (
   courseId: string,
@@ -277,7 +328,12 @@ export const updateSession = (
     responses?: Record<string, QuestionResponseState>;
     elapsed_seconds?: number;
   },
-) => request<SimulationSession>(basePath(courseId, "/sessions/" + encodeURIComponent(sessionId)), payload, "PATCH");
+) =>
+  request<SimulationSession>(
+    basePath(courseId, "/sessions/" + encodeURIComponent(sessionId)),
+    payload,
+    "PATCH",
+  );
 
 export const submitReview = (
   courseId: string,
@@ -290,4 +346,11 @@ export const submitReview = (
     sync_to_roadmap: boolean;
     use_model: boolean;
   },
-) => request<SimulationSession>(basePath(courseId, "/sessions/" + encodeURIComponent(sessionId) + "/review"), payload);
+) =>
+  request<SimulationSession>(
+    basePath(
+      courseId,
+      "/sessions/" + encodeURIComponent(sessionId) + "/review",
+    ),
+    payload,
+  );

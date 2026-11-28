@@ -45,20 +45,20 @@ Start the backend as above. From `backend/`, start the local extraction worker i
 .venv/bin/python -m app.workspace.worker
 ```
 
-Open **Final Exam Preparation** and create a course. Upload a syllabus, lecture, supporting material or past paper. Inspect the original and its extracted pages, or choose **Use in CT** from a ready lecture or supporting document. The CT screen is also available at `/ct` and `/`.
+Open **My Courses** and create a course. Upload a syllabus, lecture, supporting material or past paper. Inspect the original and its extracted pages, or choose **Use in CT Preparation** from a ready lecture or supporting document. The CT screen is also available at `/ct`.
 
 Use `.venv/bin/python -m app.workspace.worker --once` to process the current queue and exit. The API and worker share `backend/slide_pilot.db` and the private `backend/workspace-data/` directory by default. Set `SLIDEPILOT_DB_PATH` and `SLIDEPILOT_WORKSPACE_DIR` for both processes to use alternate locations. The existing CT Gemini integration accepts an optional `GEMINI_MODEL` override alongside `GEMINI_API_KEY`. When enabled, CT synthesis sends selected phase text to Gemini, including when the source is a course document. Library extraction itself stays local.
 
-Choose **Analyze course** after selecting a current syllabus. The analysis supplies syllabus coverage, separate priority and importance scores, past-paper trends and a question bank with original sources. Local scan processing uses Poppler and Tesseract. Gemini assistance is optional. See [Phase 2 operations, API and limitations](docs/final-exam-phase-2.md) and the [product expansion plan](docs/product-expansion.md).
+Open **Final Exam Preparation**, select a current syllabus, and choose **Analyze course**. Historical papers are optional. The analysis supplies syllabus coverage, separate priority and importance scores, past-paper trends and a question bank with original sources. Local scan processing uses Poppler and Tesseract. Gemini assistance is optional. See [Phase 2 operations, API and limitations](docs/final-exam-phase-2.md) and the [product expansion plan](docs/product-expansion.md).
 
-After analysis, open **Study roadmap** to set the examination date and availability, follow daily sessions, record practice, and export Markdown, JSON or a calendar. See the [Phase 3 roadmap and API guide](docs/final-exam-phase-3.md).
+After analysis, open **Study Roadmap** to set the examination date and availability, follow daily sessions, record practice, and export Markdown, JSON or a calendar. See the [Phase 3 roadmap and API guide](docs/final-exam-phase-3.md).
 
-Open **Exam simulation** to inspect or adjust the examination blueprint, run past-paper or topic/family practice, generate validated historical or AI-grounded mocks, track timed attempts on physical paper, submit self-reported post-exam reviews, and schedule mock sessions in your roadmap. See the [Phase 4 simulation and mock exam guide](docs/final-exam-phase-4.md).
+Open **Exam Practice** to inspect or adjust the examination blueprint, run past-paper or topic/family practice, generate validated historical or AI-grounded mocks, track timed attempts on physical paper, submit self-reported post-exam reviews, and schedule mock sessions in your roadmap. See the [Phase 4 simulation and mock exam guide](docs/final-exam-phase-4.md).
 
 ## Verification & CI
 - Backend unit, mock, and OpenAPI contract tests: `pytest -W error --cov=app --cov-fail-under=85 -v`
 - Frontend TypeScript, Vitest, and Vite build: `npx tsc --noEmit && npm test -- --run && npm run build`
-- Headless Chromium Selenium E2E: `pytest ../e2e/test_slide_pilot_e2e.py -v`
+- Headless Chromium Selenium E2E: `pytest ../e2e -v`
 - Automated GitHub Actions CI runs on every push and pull request (`.github/workflows/ci.yml`).
 
 ## Lab 6 Documentation

@@ -38,10 +38,12 @@ jobs:
         working-directory: frontend
         run: |
           npm ci
-          npx tsc --noEmit
+          npm run typecheck
+          npm run lint
+          npm run format:check
           npm test -- --run
           npm run build
 
-      - name: Run headless Selenium E2E tests
+      - name: Run Selenium workspace and preparation workflows
         working-directory: backend
-        run: pytest ../e2e/test_slide_pilot_e2e.py -v
+        run: pytest ../e2e/test_frontend_shell_e2e.py ../e2e/test_document_library_e2e.py ../e2e/test_ct_preparation_e2e.py ../e2e/test_slide_pilot_e2e.py -v
