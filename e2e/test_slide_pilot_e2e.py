@@ -11,7 +11,7 @@ import time
 
 import pytest
 from selenium import webdriver
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
@@ -89,7 +89,7 @@ class BrowserFlow:
         self.browser = browser
         self.base = base
         self.tmp_path = tmp_path
-        self.wait = WebDriverWait(browser, 15)
+        self.wait = WebDriverWait(browser, 15, ignored_exceptions=(StaleElementReferenceException,))
         self.browser.execute_cdp_cmd("Emulation.setEmulatedMedia", {
             "features": [{"name": "prefers-reduced-motion", "value": "reduce"}],
         })
@@ -104,19 +104,25 @@ class BrowserFlow:
             content = self.browser.find_element(By.TAG_NAME, "main").text
             raise AssertionError(f"Expected {text!r} in {css} at {self.browser.current_url}. Visible workspace: {content[:1800]}") from exc
 
+    def click(self, locator):
+        def click_current(driver):
+            element = EC.element_to_be_clickable(locator)(driver)
+            if not element:
+                return False
+            element.click()
+            return True
+
+        self.wait.until(click_current)
+
     def press(self, label, role=None):
         tag = f"//*[@role='{role}']" if role else "//button"
-        self.wait.until(EC.element_to_be_clickable(
-            (By.XPATH, f"{tag}[normalize-space()='{label}' or @aria-label='{label}']"),
-        )).click()
+        self.click((By.XPATH, f"{tag}[normalize-space()='{label}' or @aria-label='{label}']"))
 
     def link(self, label):
-        self.wait.until(EC.element_to_be_clickable((By.LINK_TEXT, label))).click()
+        self.click((By.LINK_TEXT, label))
 
     def summary(self, text):
-        self.wait.until(EC.element_to_be_clickable(
-            (By.XPATH, f"//summary[contains(normalize-space(), '{text}')]"),
-        )).click()
+        self.click((By.XPATH, f"//summary[contains(normalize-space(), '{text}')]"))
 
     def set(self, css, value):
         target = self.show(css)
