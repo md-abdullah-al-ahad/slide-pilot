@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { ExamAnalysisPanel } from "./components/ExamAnalysisPanel";
+import "./exams.css";
 import {
   createCourse,
   ctDocumentUrl,
@@ -22,7 +24,7 @@ const statusLabels: Record<DocumentStatus, string> = {
   queued: "Queued for extraction",
   processing: "Extracting text",
   ready: "Ready",
-  needs_ocr: "Scan needs OCR",
+  needs_ocr: "Image only · OCR during analysis",
   failed: "Extraction failed",
 };
 
@@ -75,7 +77,7 @@ export function CourseLibraryPage({ initialCourseId }: { initialCourseId: string
     <main className="container course-page" id="course-library">
       <header className="course-header">
         <h1>Final Exam Preparation</h1>
-        <p>Organize your syllabus, lectures and past papers in one course library.</p>
+        <p>Map course materials to your syllabus and compare evidence from past examinations.</p>
       </header>
 
       <section className="card course-panel" aria-labelledby="course-heading">
@@ -162,6 +164,7 @@ function CourseDocuments({ courseId }: { courseId: string }) {
   }
 
   return (
+    <>
     <section className="card course-panel" aria-labelledby="documents-heading">
       <h2 id="documents-heading">Course documents</h2>
       <form className="course-controls" onSubmit={(event) => void handleUpload(event)}>
@@ -235,6 +238,8 @@ function CourseDocuments({ courseId }: { courseId: string }) {
         </ul>
       )}
     </section>
+    <ExamAnalysisPanel courseId={courseId} documents={documents} />
+    </>
   );
 }
 

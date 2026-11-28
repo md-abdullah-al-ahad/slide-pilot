@@ -1,0 +1,65 @@
+.exam-panel h3, .exam-panel h4 { margin: 16px 0 8px; }
+.exam-panel h3 { font-size: 1.25rem; line-height: 1.75rem; }
+.exam-panel h4 { font-size: 1rem; line-height: 1.5rem; }
+.exam-panel p { overflow-wrap: anywhere; }
+.exam-panel details { margin-block: 8px; }
+.exam-panel summary { cursor: pointer; font-weight: 500; }
+.exam-panel :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.exam-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 16px;
+  padding-block-end: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.exam-nav [aria-pressed="true"] { background: #1d4ed8; color: white; border-color: #1d4ed8; }
+
+.exam-sources, .exam-list, .exam-tree { margin-block: 8px; }
+.exam-sources { padding-inline-start: 16px; overflow-wrap: anywhere; }
+.exam-sources a { color: #1d4ed8; }
+.exam-list { list-style: none; padding: 0; }
+.exam-list > li { padding-block: 12px; border-bottom: 1px solid #e2e8f0; }
+.exam-list > li > :first-child { margin-top: 0; }
+.exam-list p { margin-block: 8px; }
+.exam-tree { padding-inline-start: 16px; }
+.exam-tree > li { margin-block: 8px; }
+.exam-question-text { white-space: pre-wrap; }
+
+.exam-panel .slide-table caption {
+  text-align: left;
+  padding: 8px;
+  color: #475569;
+}
+.exam-panel .slide-table th { vertical-align: top; }
+.exam-panel .slide-table tbody th { position: static; background: transparent; }
+.exam-mark-bar { display: block; width: 80px; margin-block: 4px; }
+.exam-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; margin-block: 8px; }
+.exam-counts div { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: .875rem; }
+.exam-counts dd { margin: 0; font-weight: 600; }
+.exam-revision { max-width: 320px; margin-block: 12px; }
+
+.exam-filter-form { margin-block: 12px; }
+.exam-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  align-items: end;
+  gap: 8px;
+  margin-block: 8px;
+}
+.exam-panel .field :is(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.exam-panel input {
+  padding: 8px 12px;
+  font: inherit;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+.exam-edit-page { display: grid; gap: 8px; }
+.exam-edit-page .field textarea { width: 100%; }

@@ -139,6 +139,13 @@ def _bm25_scores(docs: list[list[str]], query_tokens: list[str], k1: float = 1.5
     return scores
 
 
+def rank_passages(query: str, passages: dict[str, str]) -> list[tuple[str, str]]:
+    """Return positively matched passages in BM25 order with deterministic ties."""
+    scores = _bm25_scores([_tokenize(text) for text in passages.values()], _tokenize(query))
+    ranked = sorted(zip(passages, scores), key=lambda entry: (-entry[1], entry[0]))
+    return [(key, passages[key]) for key, score in ranked if score > 0]
+
+
 def _build_cross_ref(
     earlier: SlideContent, target: SlideContent, score: float
 ) -> CrossReference:
