@@ -1,8 +1,11 @@
 """Headless Selenium end-to-end tests for SlidePilot."""
 
+import os
 from pathlib import Path
 import shutil
 import socket
+import subprocess
+import sys
 import threading
 import time
 
@@ -16,6 +19,7 @@ import uvicorn
 
 from app.generation.synthesizer import GroundedLocalSynthesizerAdapter
 from app.main import create_app
+from app.workspace.library import CourseLibrary
 from app.workspace.repository import SqliteStudyRepository
 
 
@@ -49,8 +53,10 @@ def live_server_url(tmp_path: Path):
     if not (dist_dir / "index.html").exists():
         pytest.fail("frontend/dist/index.html missing; run npm run build before E2E tests.")
 
+    db_path = tmp_path / "e2e.db"
     app = create_app(
-        repository=SqliteStudyRepository(tmp_path / "e2e.db"),
+        repository=SqliteStudyRepository(db_path),
+        course_library=CourseLibrary(db_path, tmp_path / "files"),
         synthesizer_adapter=GroundedLocalSynthesizerAdapter(),
         static_dir=dist_dir,
     )
@@ -131,5 +137,69 @@ def test_full_phased_study_workflow_in_browser(live_server_url: str) -> None:
             lambda d: "BEGIN:VCALENDAR"
             in d.find_element(By.CSS_SELECTOR, '[data-testid="export-preview"]').text
         )
+    finally:
+        driver.quit()
+
+
+def test_final_library_document_can_be_used_in_ct(live_server_url: str, tmp_path: Path) -> None:
+    lecture = tmp_path / "synthetic-lecture.md"
+    lecture.write_text(
+        "# Sampling\n\nA worked example with x = 3.\n\n---\n\n# Transform\n\nCompare two signals.\n",
+        encoding="utf-8",
+    )
+    driver = webdriver.Chrome(options=_chrome_options())
+    wait = WebDriverWait(driver, 15)
+    try:
+        driver.get(live_server_url)
+        mode = wait.until(EC.element_to_be_clickable((By.LINK_TEXT, "Final Exam Preparation")))
+        mode.click()
+        assert driver.current_url.endswith("/final")
+        driver.set_window_size(390, 800)
+
+        course_input = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, "input[maxlength='120']")))
+        course_input.send_keys("Synthetic Engineering Course")
+        driver.find_element(By.XPATH, "//button[normalize-space()='Create course']").click()
+        file_input = wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "input[type=file]")))
+        file_input.send_keys(str(lecture))
+        driver.find_element(By.XPATH, "//button[normalize-space()='Upload document']").click()
+        wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, ".course-document")))
+        assert "queued" in driver.find_element(By.CSS_SELECTOR, ".course-document").text.lower()
+        assert driver.execute_script(
+            "return document.documentElement.scrollWidth <= window.innerWidth"
+        )
+
+        backend_dir = Path(__file__).resolve().parent.parent / "backend"
+        env = {
+            **os.environ,
+            "SLIDEPILOT_DB_PATH": str(tmp_path / "e2e.db"),
+            "SLIDEPILOT_WORKSPACE_DIR": str(tmp_path / "files"),
+        }
+        worker = subprocess.run(
+            [sys.executable, "-m", "app.workspace.worker", "--once"],
+            cwd=backend_dir,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        assert worker.returncode == 0, worker.stderr
+
+        wait.until(EC.element_to_be_clickable((By.XPATH, "//button[normalize-space()='Inspect pages']"))).click()
+        extracted = wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, ".source-pages pre")))
+        assert "A worked example with x = 3." in extracted.text
+        assert "Lines 1" in driver.find_element(By.CSS_SELECTOR, ".source-pages").text
+
+        driver.find_element(By.LINK_TEXT, "Use in CT").click()
+        wait.until(
+            EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".library-deck-selection"), lecture.name)
+        )
+        driver.find_element(By.CSS_SELECTOR, '[data-testid="generate-plan-btn"]').click()
+        wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, '[data-testid="phase-card-0"]')))
+        assert "Sampling" in driver.find_element(By.CSS_SELECTOR, ".summary-bar").text
+
+        driver.refresh()
+        wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, ".library-deck-selection")))
+        wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, '[aria-label="Saved study plans"]')))
     finally:
         driver.quit()

@@ -2,6 +2,8 @@ import type { ChangeEvent } from "react";
 
 interface DeckUploadProps {
   selectedFile: File | null;
+  selectedDocumentName?: string;
+  onClearDocument: () => void;
   syllabusText: string;
   availableMinutes: number;
   studyMode: string;
@@ -18,6 +20,8 @@ interface DeckUploadProps {
 
 export function DeckUpload({
   selectedFile,
+  selectedDocumentName,
+  onClearDocument,
   syllabusText,
   availableMinutes,
   studyMode,
@@ -67,6 +71,14 @@ export function DeckUpload({
             onChange={handleFile}
           />
           {selectedFile && <span className="file-pill">Selected: {selectedFile.name}</span>}
+          {selectedDocumentName && (
+            <div className="library-deck-selection">
+              <span className="file-pill">Course library: {selectedDocumentName}</span>
+              <button type="button" className="btn btn-secondary" onClick={onClearDocument}>
+                Remove selection
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="field">
@@ -131,7 +143,7 @@ export function DeckUpload({
             type="button"
             className="btn btn-primary"
             data-testid="generate-plan-btn"
-            disabled={loading || !selectedFile}
+            disabled={loading || (!selectedFile && !selectedDocumentName)}
             onClick={onGenerate}
           >
             {loading ? "Generating..." : "Generate Phased Plan"}

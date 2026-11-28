@@ -105,6 +105,23 @@ class SlidePilotService:
     ) -> StudyPlan:
         adapter = get_slide_adapter(filename)
         deck = adapter.parse(raw_bytes, filename)
+        return self.generate_from_deck(
+            deck=deck,
+            syllabus_text=syllabus_text,
+            available_minutes=available_minutes,
+            study_mode=study_mode,
+            retrieval_strategy=retrieval_strategy,
+        )
+
+    def generate_from_deck(
+        self,
+        deck: ParsedDeck,
+        syllabus_text: str = "",
+        available_minutes: int = 60,
+        study_mode: str = "ct_prep",
+        retrieval_strategy: str = "bm25",
+    ) -> StudyPlan:
+        """Generate an ordinary CT plan from an already extracted deck."""
         plan_id = str(uuid.uuid4())
         plan = self._build_plan(
             plan_id=plan_id,

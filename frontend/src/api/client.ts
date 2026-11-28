@@ -1,9 +1,10 @@
 import type { StudyPlanResponse, StudyPlanSummary } from "./types";
 
-async function parseError(res: Response): Promise<string> {
+export async function parseError(res: Response): Promise<string> {
   try {
-    const data = (await res.json()) as { detail?: string };
-    return data.detail || `Request failed (${res.status})`;
+    const data = (await res.json()) as { detail?: unknown };
+    if (typeof data.detail === "string" && data.detail) return data.detail;
+    return `Request failed (${res.status})`;
   } catch {
     return `Request failed (${res.status})`;
   }

@@ -109,3 +109,42 @@ def test_generation_service_falls_back_to_offline_when_primary_adapter_fails() -
     result = service.build_phase_content(draft, slides, mode)
     assert len(result.self_check_questions) == 1
     assert result.concepts_to_study
+
+
+def test_gemini_ct_adapter_keeps_default_and_accepts_model_override(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from google import genai
+
+    from app.generation.synthesizer import GeminiStudySynthesizerAdapter
+
+    configured_models: list[str] = []
+
+    def generate_content(*, model, contents, config):
+        assert "[Slide 1: Sampling]" in contents
+        assert config.response_mime_type == "application/json"
+        configured_models.append(model)
+        return SimpleNamespace(parsed=SimpleNamespace(
+            phase_title="Sampling",
+            concepts_to_study=["samples"],
+            what_to_focus="Study the sample rate.",
+            what_to_skim="Review the title briefly.",
+            self_check_questions=["What is sampling?"],
+        ))
+
+    monkeypatch.setattr(genai, "Client", lambda **_: SimpleNamespace(
+        models=SimpleNamespace(generate_content=generate_content),
+    ))
+    slide = extract_slide_features(1, "Sampling", "A series of samples has x = 1.")
+    draft = PhaseDraft(1, (1,), 10, "core", ())
+    mode = get_study_mode_strategy("ct_prep")
+
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    adapter = GeminiStudySynthesizerAdapter(api_key="fake-key")
+    assert adapter.synthesize_phase(draft, (slide,), mode, ()).phase_title == "Sampling"
+    monkeypatch.setenv("GEMINI_MODEL", "configured-model")
+    GeminiStudySynthesizerAdapter(api_key="fake-key").synthesize_phase(draft, (slide,), mode, ())
+    GeminiStudySynthesizerAdapter(api_key="fake-key", model="explicit-model").synthesize_phase(
+        draft, (slide,), mode, ()
+    )
+    assert configured_models == ["gemini-2.5-flash", "configured-model", "explicit-model"]

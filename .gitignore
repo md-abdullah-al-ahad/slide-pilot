@@ -10,3 +10,4 @@ htmlcov/
 node_modules/
 frontend/dist/
 .env
+backend/workspace-data/
