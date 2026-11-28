@@ -27,7 +27,7 @@ def _get_service(request: Request) -> SlidePilotService:
     return request.app.state.service
 
 
-def _to_plan_response(plan: StudyPlan) -> StudyPlanResponseSchema:
+def to_plan_response(plan: StudyPlan) -> StudyPlanResponseSchema:
     metrics = compute_progress_metrics(plan)
     return StudyPlanResponseSchema(
         id=plan.id,
@@ -131,7 +131,7 @@ async def generate_plan(
         )
     except (IngestionError, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
-    return _to_plan_response(plan)
+    return to_plan_response(plan)
 
 
 @router.get("/plans", response_model=list[StudyPlanSummarySchema])
@@ -165,7 +165,7 @@ def get_plan(plan_id: str, request: Request) -> StudyPlanResponseSchema:
     plan = _get_service(request).get_plan(plan_id)
     if plan is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Study plan not found.")
-    return _to_plan_response(plan)
+    return to_plan_response(plan)
 
 
 @router.delete("/plans/{plan_id}", response_model=DeleteResponseSchema)
@@ -189,7 +189,7 @@ def rebudget_plan(plan_id: str, payload: RebudgetRequestSchema, request: Request
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
     if plan is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Study plan not found.")
-    return _to_plan_response(plan)
+    return to_plan_response(plan)
 
 
 @router.patch("/plans/{plan_id}/phases/{phase_id}", response_model=StudyPlanResponseSchema)
@@ -207,7 +207,7 @@ def update_phase(
     )
     if plan is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plan or phase not found.")
-    return _to_plan_response(plan)
+    return to_plan_response(plan)
 
 
 @router.get("/plans/{plan_id}/export")

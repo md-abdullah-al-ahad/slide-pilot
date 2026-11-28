@@ -6,6 +6,8 @@ import {
   rebudgetPlan,
   updatePhaseProgress,
 } from "./api/client";
+import { generateCoursePlan, getDocument } from "./api/courses";
+import type { CourseDocument, LibrarySelection } from "./api/courses";
 import type { StudyPlanResponse, StudyPlanSummary } from "./api/types";
 import { DeckUpload } from "./components/DeckUpload";
 import { ExportPanel } from "./components/ExportPanel";
@@ -14,10 +16,16 @@ import { SlideDepthMatrix } from "./components/SlideDepthMatrix";
 
 type TabName = "phases" | "slides" | "export";
 
-export default function App() {
+interface AppProps {
+  initialLibrarySelection?: LibrarySelection;
+}
+
+export default function App({ initialLibrarySelection }: AppProps) {
   const [savedPlans, setSavedPlans] = useState<StudyPlanSummary[]>([]);
   const [activePlan, setActivePlan] = useState<StudyPlanResponse | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [librarySelection, setLibrarySelection] = useState(initialLibrarySelection);
+  const [libraryDocument, setLibraryDocument] = useState<CourseDocument | null>(null);
   const [syllabusText, setSyllabusText] = useState("");
   const [availableMinutes, setAvailableMinutes] = useState(60);
   const [studyMode, setStudyMode] = useState("ct_prep");
@@ -39,6 +47,33 @@ export default function App() {
     void refreshSavedList();
   }, []);
 
+  useEffect(() => {
+    if (!librarySelection) return;
+    let active = true;
+    getDocument(librarySelection).then((document) => {
+      if (!active) return;
+      if (document.status === "ready" &&
+          (document.role === "lecture" || document.role === "supporting_material")) {
+        setLibraryDocument(document);
+      } else {
+        setError("Choose a ready lecture or supporting material from the course library.");
+      }
+    }).catch((err: Error) => {
+      if (active) setError(err.message);
+    });
+    return () => { active = false; };
+  }, [librarySelection]);
+
+  const handleSelectFile = (file: File | null) => {
+    setLibrarySelection(undefined);
+    setLibraryDocument(null);
+    if (librarySelection) {
+      window.history.replaceState(null, "", window.location.pathname);
+      setError(null);
+    }
+    setSelectedFile(file);
+  };
+
   const handlePlanLoaded = (plan: StudyPlanResponse) => {
     setActivePlan(plan);
     setAvailableMinutes(plan.available_minutes);
@@ -49,17 +84,24 @@ export default function App() {
   };
 
   const handleGenerate = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile && !(librarySelection && libraryDocument)) return;
     setLoading(true);
     setError(null);
     try {
-      const plan = await generatePlan({
-        file: selectedFile,
-        syllabusText,
-        availableMinutes,
-        studyMode,
-        retrievalStrategy,
-      });
+      const plan = librarySelection && libraryDocument
+        ? await generateCoursePlan(librarySelection, {
+            syllabus_text: syllabusText,
+            available_minutes: availableMinutes,
+            study_mode: studyMode,
+            retrieval_strategy: retrievalStrategy,
+          })
+        : await generatePlan({
+            file: selectedFile,
+            syllabusText,
+            availableMinutes,
+            studyMode,
+            retrievalStrategy,
+          });
       handlePlanLoaded(plan);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to generate plan.");
@@ -183,12 +225,14 @@ export default function App() {
 
       <DeckUpload
         selectedFile={selectedFile}
+        selectedDocumentName={libraryDocument?.filename}
+        onClearDocument={() => handleSelectFile(null)}
         syllabusText={syllabusText}
         availableMinutes={availableMinutes}
         studyMode={studyMode}
         retrievalStrategy={retrievalStrategy}
         loading={loading}
-        onFileChange={setSelectedFile}
+        onFileChange={handleSelectFile}
         onSyllabusChange={setSyllabusText}
         onMinutesChange={setAvailableMinutes}
         onModeChange={setStudyMode}

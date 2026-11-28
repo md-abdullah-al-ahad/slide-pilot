@@ -37,6 +37,20 @@ npx tsc --noEmit && npm test -- --run && npm run build
 npm run dev
 ```
 
+## Course library pilot
+
+Start the backend as above. From `backend/`, start the local extraction worker in a second terminal.
+
+```sh
+.venv/bin/python -m app.workspace.worker
+```
+
+Open **Final Exam Preparation** and create a course. Upload a syllabus, lecture, supporting material or past paper. Inspect the original and its extracted pages, or choose **Use in CT** from a ready lecture or supporting document. The CT screen is also available at `/ct` and `/`.
+
+Use `.venv/bin/python -m app.workspace.worker --once` to process the current queue and exit. The API and worker share `backend/slide_pilot.db` and the private `backend/workspace-data/` directory by default. Set `SLIDEPILOT_DB_PATH` and `SLIDEPILOT_WORKSPACE_DIR` for both processes to use alternate locations. The existing CT Gemini integration accepts an optional `GEMINI_MODEL` override alongside `GEMINI_API_KEY`. When enabled, CT synthesis sends selected phase text to Gemini, including when the source is a course document. Library extraction itself stays local.
+
+This pilot provides course and document intake with local text extraction. Image-only PDFs remain available for source inspection with a scan status. The examination analysis and roadmap milestones are tracked in the [product expansion plan](docs/product-expansion.md).
+
 ## Verification & CI
 - Backend unit, mock, and OpenAPI contract tests: `pytest -W error --cov=app --cov-fail-under=85 -v`
 - Frontend TypeScript, Vitest, and Vite build: `npx tsc --noEmit && npm test -- --run && npm run build`

@@ -175,9 +175,9 @@ class GroundedLocalSynthesizerAdapter(StudySynthesizerAdapter):
 class GeminiStudySynthesizerAdapter(StudySynthesizerAdapter):
     """Uses Google GenAI (google-genai) with Pydantic structured output when GEMINI_API_KEY is set."""
 
-    def __init__(self, api_key: str | None = None, model: str = "gemini-2.5-flash") -> None:
+    def __init__(self, api_key: str | None = None, model: str | None = None) -> None:
         self._api_key = api_key or os.getenv("GEMINI_API_KEY")
-        self._model = model
+        self._model = model or os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
 
     def synthesize_phase(
         self,

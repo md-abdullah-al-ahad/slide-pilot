@@ -190,22 +190,34 @@ class SlideSourceAdapter(ABC):
         """Parse raw file bytes into a validated ParsedDeck."""
 
 
+def extract_pdf_pages(
+    raw_bytes: bytes, filename: str, *, max_pages: int | None = None
+) -> tuple[str, ...]:
+    """Extract text in physical page order, including pages with no text layer."""
+    try:
+        reader = PdfReader(BytesIO(raw_bytes))
+    except Exception as exc:
+        raise IngestionError(f"Failed to read PDF '{filename}': {exc}") from exc
+
+    if not reader.pages:
+        raise IngestionError(f"PDF '{filename}' has no pages.")
+    if max_pages is not None and len(reader.pages) > max_pages:
+        raise IngestionError(f"PDF exceeds the {max_pages}-page workspace limit.")
+    return tuple(_clean_text(page.extract_text() or "") for page in reader.pages)
+
+
 class PdfSlideAdapter(SlideSourceAdapter):
     """Extracts per-page text from text-embedded PDF lecture slides."""
 
     def parse(self, raw_bytes: bytes, filename: str) -> ParsedDeck:
         _validate_raw_bytes(raw_bytes, filename)
-        try:
-            reader = PdfReader(BytesIO(raw_bytes))
-        except Exception as exc:
-            raise IngestionError(f"Failed to read PDF '{filename}': {exc}") from exc
+        return self.from_pages(extract_pdf_pages(raw_bytes, filename), filename)
 
-        if not reader.pages:
-            raise IngestionError(f"PDF '{filename}' has no pages.")
-
+    @staticmethod
+    def from_pages(pages: tuple[str, ...], filename: str) -> ParsedDeck:
+        """Project physical pages to the existing CT slide numbering."""
         slides: list[SlideContent] = []
-        for page in reader.pages:
-            extracted = _clean_text(page.extract_text() or "")
+        for extracted in pages:
             if not extracted:
                 continue
             slide_no = len(slides) + 1
