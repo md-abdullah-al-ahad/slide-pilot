@@ -8,8 +8,16 @@ export interface Source {
   quote: string;
 }
 
-export type Concept = "theoretical" | "mathematical" | "practical" | "unspecified";
-export type QuestionKind = "definition" | "derivation" | "comparison" | "numerical" | "problem_solving" | "theory" | "other";
+export type Concept =
+  "theoretical" | "mathematical" | "practical" | "unspecified";
+export type QuestionKind =
+  | "definition"
+  | "derivation"
+  | "comparison"
+  | "numerical"
+  | "problem_solving"
+  | "theory"
+  | "other";
 export type Relevance = "current" | "outside" | "uncertain";
 
 export interface TopicEdit {
@@ -26,7 +34,8 @@ export interface Topic extends TopicEdit {
 
 export interface MaterialMatch {
   topic_id: string | null;
-  relation: "explanation" | "worked_example" | "mention" | "outside" | "uncertain";
+  relation:
+    "explanation" | "worked_example" | "mention" | "outside" | "uncertain";
   source: Source;
 }
 
@@ -52,7 +61,12 @@ export interface Paper {
   duration_minutes: number | null;
   total_marks: number | null;
   rule: SelectionRule;
-  sections: { id: string; title: string; rule: SelectionRule; source: Source }[];
+  sections: {
+    id: string;
+    title: string;
+    rule: SelectionRule;
+    source: Source;
+  }[];
   instructions: Source[];
   fields: Record<string, Source>;
   complete: boolean;
@@ -123,7 +137,14 @@ export interface ExamHistory {
   offered_marks: number;
   unallocated_marks: number;
   topic_history: TopicHistory[];
-  years: { year: number; papers: number; questions: number; offered_marks: number; unallocated_marks: number; topics: TopicHistory[] }[];
+  years: {
+    year: number;
+    papers: number;
+    questions: number;
+    offered_marks: number;
+    unallocated_marks: number;
+    topics: TopicHistory[];
+  }[];
   question_types: Record<string, number>;
   modalities: Record<string, number>;
   co_occurrence: [string, string, number][];
@@ -141,9 +162,19 @@ export interface Notice {
 export interface AnalysisResult {
   syllabus_document_id: string;
   syllabus_title: string;
-  page_evidence: { document_id: string; page: number; method: string; uncertain: boolean; visual: boolean }[];
+  page_evidence: {
+    document_id: string;
+    page: number;
+    method: string;
+    uncertain: boolean;
+    visual: boolean;
+  }[];
   topics: Topic[];
-  prerequisites: { topic_id: string; prerequisite_id: string; source: Source }[];
+  prerequisites: {
+    topic_id: string;
+    prerequisite_id: string;
+    source: Source;
+  }[];
   topic_assessments: Assessment[];
   outside_material: MaterialMatch[];
   papers: Paper[];
@@ -153,7 +184,12 @@ export interface AnalysisResult {
   notices: Notice[];
   scoring: { version: string };
   preparation: Record<string, number>;
-  insight: { text: string; question_id: string; topic_id: string; sources: Source[] } | null;
+  insight: {
+    text: string;
+    question_id: string;
+    topic_id: string;
+    sources: Source[];
+  } | null;
 }
 
 export interface Run {
@@ -172,27 +208,60 @@ export interface Corrections {
 }
 
 export const questionKinds: Record<QuestionKind, string> = {
-  definition: "Definition", derivation: "Derivation", comparison: "Comparison", numerical: "Numerical",
-  problem_solving: "Problem solving", theory: "Theory", other: "Other",
+  definition: "Definition",
+  derivation: "Derivation",
+  comparison: "Comparison",
+  numerical: "Numerical",
+  problem_solving: "Problem solving",
+  theory: "Theory",
+  other: "Other",
 };
 
 const analysisPath = (course: string, run?: string) =>
-  "/api/courses/" + encodeURIComponent(course) + "/analyses" + (run ? "/" + encodeURIComponent(run) : "");
+  "/api/courses/" +
+  encodeURIComponent(course) +
+  "/analyses" +
+  (run ? "/" + encodeURIComponent(run) : "");
 
 async function get<T>(url: string, data?: object): Promise<T> {
-  const response = await fetch(url, data === undefined ? undefined : {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
-  });
+  const response = await fetch(
+    url,
+    data === undefined
+      ? undefined
+      : {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        },
+  );
   if (!response.ok) throw new Error(await parseError(response));
   return response.json() as Promise<T>;
 }
 
 export const listRuns = (course: string) => get<Run[]>(analysisPath(course));
-export const getRun = (course: string, run: string) => get<Run>(analysisPath(course, run));
-export const getAnalysis = (course: string, run: string) => get<AnalysisResult>(analysisPath(course, run) + "/result");
-export const requestAnalysis = (course: string, syllabus: string, preparation: Record<string, number>) =>
-  get<Run>(analysisPath(course), { syllabus_document_id: syllabus, preparation });
-export const correctAnalysis = (course: string, run: string, corrections: Corrections) =>
-  get<Run>(analysisPath(course, run) + "/corrections", corrections);
-export const getQuestionBank = (course: string, run: string, query: URLSearchParams) =>
-  get<{ total: number; items: Question[] }>(analysisPath(course, run) + "/questions?" + query.toString());
+export const getRun = (course: string, run: string) =>
+  get<Run>(analysisPath(course, run));
+export const getAnalysis = (course: string, run: string) =>
+  get<AnalysisResult>(analysisPath(course, run) + "/result");
+export const requestAnalysis = (
+  course: string,
+  syllabus: string,
+  preparation: Record<string, number>,
+) =>
+  get<Run>(analysisPath(course), {
+    syllabus_document_id: syllabus,
+    preparation,
+  });
+export const correctAnalysis = (
+  course: string,
+  run: string,
+  corrections: Corrections,
+) => get<Run>(analysisPath(course, run) + "/corrections", corrections);
+export const getQuestionBank = (
+  course: string,
+  run: string,
+  query: URLSearchParams,
+) =>
+  get<{ total: number; items: Question[] }>(
+    analysisPath(course, run) + "/questions?" + query.toString(),
+  );

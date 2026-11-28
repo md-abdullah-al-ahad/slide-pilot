@@ -1,21 +1,20 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/geist";
-import "./styles/stitch.css";
+import { BrowserRouter } from "react-router";
+import "@fontsource-variable/inter";
 import App from "./App";
-import { CourseLibraryPage } from "./CourseLibraryPage";
+import { AppProviders } from "@/providers/AppProviders";
+import "./index.css";
 
-const isFinal = window.location.pathname.replace(/\/+$/, "") === "/final";
-const params = new URLSearchParams(window.location.search);
-const courseId = params.get("course");
-const documentId = params.get("document");
+const root = document.getElementById("root");
+if (!root) throw new Error("Missing React root");
 
-createRoot(document.getElementById("root")!).render(
+createRoot(root).render(
   <StrictMode>
-    {isFinal ? (
-      <CourseLibraryPage initialCourseId={courseId} />
-    ) : (
-      <App initialLibrarySelection={courseId && documentId ? { courseId, documentId } : undefined} />
-    )}
+    <BrowserRouter>
+      <AppProviders>
+        <App />
+      </AppProviders>
+    </BrowserRouter>
   </StrictMode>,
 );

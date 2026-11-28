@@ -85,7 +85,10 @@ export async function updatePhaseProgress(
   return (await res.json()) as StudyPlanResponse;
 }
 
-export async function exportPlanText(planId: string, format: string): Promise<string> {
+export async function exportPlanText(
+  planId: string,
+  format: string,
+): Promise<string> {
   const res = await fetch(
     `/api/plans/${encodeURIComponent(planId)}/export?format=${encodeURIComponent(format)}`,
   );
