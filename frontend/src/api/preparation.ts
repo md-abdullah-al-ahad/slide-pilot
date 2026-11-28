@@ -61,7 +61,7 @@ export interface Task {
   date: string;
   start_minute: number;
   minutes: number;
-  kind: "study" | "practice" | "revision" | "final_revision";
+  kind: "study" | "practice" | "revision" | "final_revision" | "mock_exam" | "mock_review";
   depth: Depth | null;
   topic_ids: string[];
   title: string;
@@ -156,6 +156,10 @@ interface CreateRoadmap {
   use_model: boolean;
   preparation: Record<string, number>;
   completed_topics: string[];
+  include_mock_exams?: number;
+  mock_duration_minutes?: number | null;
+  include_mock_review_minutes?: number;
+  apply_simulation_outcomes?: boolean;
 }
 
 const path = (course: string, revision?: string) => "/api/courses/" + encodeURIComponent(course) + "/roadmaps"

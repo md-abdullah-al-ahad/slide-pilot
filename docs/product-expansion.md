@@ -89,3 +89,5 @@ The initial worker supports local PDF text and UTF-8 Markdown and TXT. The pilot
 - Phase 2 added evidence processing and OCR, syllabus and coverage mapping, historical examination intelligence, the question bank, separate topic scores and targeted correction revisions. See the [Phase 2 implementation and operations](final-exam-phase-2.md).
 
 - Phase 3 added snapshot-based study guidance, constrained scheduling, persistent progress, versioned replanning and roadmap exports. See the [Phase 3 implementation and operations](final-exam-phase-3.md).
+
+- Phase 4 added the examination blueprint engine, past-paper and targeted practice, historical and grounded AI mock generation with deterministic/semantic validation, timed examination simulation, self-reported post-exam review, and Phase 3 roadmap scheduling integration. See the [Phase 4 implementation and operations](final-exam-phase-4.md).

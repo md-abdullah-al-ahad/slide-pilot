@@ -3,6 +3,7 @@
 from collections import Counter
 from collections.abc import Callable
 from datetime import date, datetime, timezone
+import json
 import sqlite3
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -16,6 +17,7 @@ from app.preparation.models import (
 )
 from app.preparation.scheduler import Progress, availability, build_schedule
 from app.preparation.storage import RoadmapConflict, RoadmapStore
+from app.simulation.storage import SimulationStore
 from app.workspace.library import WorkspaceNotFound
 
 
@@ -29,10 +31,11 @@ def _tasks(revision: RoadmapRevision) -> list[ScheduledTask]:
 
 def _progress(
     preparation: dict[str, int], topics: list[TopicProgress], entries: list[TaskProgress], attempts: list[QuestionAttempt],
+    simulation_weak_topics: set[str] | None = None,
 ) -> Progress:
     levels = dict(preparation)
     completed = set()
-    weak = set()
+    weak = set(simulation_weak_topics or set())
     for topic in topics:
         if topic.completed:
             completed.add(topic.topic_id)
@@ -57,7 +60,7 @@ def _progress(
     return Progress(
         preparation=levels, completed=completed, credited_study=dict(study), credited_practice=dict(practice),
         spent=dict(spent), solved={key for key, attempt in latest.items() if attempt.outcome == "solved"},
-        weak=weak, weak_questions=weak_questions,
+        weak=weak, weak_questions=weak_questions, simulation_weak_topics=set(simulation_weak_topics or set()),
     )
 
 
@@ -92,8 +95,24 @@ class RoadmapService:
     ) -> None:
         self.exams = exams
         self.store = RoadmapStore(exams.library)
+        self.simulations = SimulationStore(exams.library)
         self.provider = provider
         self.clock = clock
+
+    def _simulation_weakness(self, conn: sqlite3.Connection, course_id: str) -> set[str]:
+        weak: set[str] = set()
+        try:
+            rows = conn.execute(
+                "SELECT payload FROM simulation_sessions WHERE owner_id = ? AND course_id = ?",
+                (self.store.library.owner_id, course_id),
+            ).fetchall()
+        except sqlite3.OperationalError:
+            return weak
+        for row in rows:
+            review = json.loads(row["payload"]).get("review")
+            if review:
+                weak.update(review.get("weak_topic_ids") or ())
+        return weak
 
     @staticmethod
     def _active(previous: RoadmapRevision | None, expected: str | None) -> None:
@@ -137,6 +156,13 @@ class RoadmapService:
             if request.use_model and not assistant:
                 guidance_warnings.append("Optional model guidance is not configured. The roadmap uses saved syllabus and exam evidence.")
 
+        mock_duration = request.mock_duration_minutes
+        if request.include_mock_exams > 0 and mock_duration is None:
+            self.simulations.initialize()
+            bp = self.simulations.latest_blueprint(course_id, request.analysis_id)
+            if bp and bp.duration_minutes:
+                mock_duration = bp.duration_minutes
+
         with self.store.connect(write=True) as conn:
             previous = self.store.latest(conn, course_id)
             self._active(previous, request.previous_revision_id)
@@ -159,15 +185,24 @@ class RoadmapService:
                                            recorded_on=today, updated_at=self.clock())
                         self.store.save_task(conn, course_id, row)
                         entries.append(row)
+            sim_weak = self._simulation_weakness(conn, course_id) if request.apply_simulation_outcomes else set()
             progress = _progress(analysis.preparation, self.store.topics(conn, course_id), entries,
-                                 self.store.attempts(conn, course_id))
-            schedule = build_schedule(analysis, settings, today, guidance, questions, progress, guidance_warnings)
+                                 self.store.attempts(conn, course_id), sim_weak)
+            schedule = build_schedule(
+                analysis, settings, today, guidance, questions, progress, guidance_warnings,
+                include_mock_exams=request.include_mock_exams,
+                mock_duration_minutes=mock_duration,
+                mock_review_minutes=request.include_mock_review_minutes,
+            )
             if previous and previous.analysis_id == request.analysis_id and previous.settings == settings and previous.schedule == schedule:
                 return self._view(conn, course_id, previous)
+            change_summary = _changes(previous, request.analysis_id, settings, schedule)
+            if request.include_mock_exams > 0:
+                change_summary.append(f"Scheduled {request.include_mock_exams} timed mock examination(s) and post-exam review.")
             revision = RoadmapRevision(
                 id=uuid4().hex, parent_id=previous.id if previous else None, analysis_id=request.analysis_id,
                 number=previous.number + 1 if previous else 1, created_at=self.clock(),
-                change_summary=_changes(previous, request.analysis_id, settings, schedule),
+                change_summary=change_summary,
                 settings=settings, schedule=schedule,
             )
             self.store.insert(conn, course_id, revision)
@@ -182,7 +217,7 @@ class RoadmapService:
         topics = self.store.topics(conn, course_id)
         task_progress = self.store.task_progress(conn, course_id)
         attempts = self.store.attempts(conn, course_id)
-        progress = _progress({}, topics, task_progress, attempts)
+        progress = _progress({}, topics, task_progress, attempts, self._simulation_weakness(conn, course_id))
         today = self._today(revision.settings)
         active = _tasks(revision)
         active_progress = {item.task.id: item for item in task_progress if item.revision_id == revision.id}

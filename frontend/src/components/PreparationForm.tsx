@@ -26,11 +26,24 @@ function exceptions(value: string): Record<string, number> {
   return overrides;
 }
 
+interface MockPlanOptions {
+  includeMockExams: number;
+  mockDurationMinutes: number | null;
+  reviewMinutes: number;
+  applySimulationOutcomes: boolean;
+}
+
 interface Props {
   settings?: Settings;
   analysis: AnalysisResult;
   busy: boolean;
-  onSave: (settings: Settings, preparation: Record<string, number>, completed: string[], useModel: boolean) => void;
+  onSave: (
+    settings: Settings,
+    preparation: Record<string, number>,
+    completed: string[],
+    useModel: boolean,
+    mockOptions?: MockPlanOptions,
+  ) => void;
 }
 
 export function PreparationForm({ settings, analysis, busy, onSave }: Props) {
@@ -51,12 +64,20 @@ export function PreparationForm({ settings, analysis, busy, onSave }: Props) {
         const value = text("level-" + topic.id);
         if (value) preparation[topic.id] = Number(value);
       }
+      const mockCount = Number(text("include_mock_exams") || "0");
+      const mockDur = text("mock_duration_minutes") ? Number(text("mock_duration_minutes")) : null;
+      const revMins = text("include_mock_review_minutes") ? Number(text("include_mock_review_minutes")) : 30;
       onSave({
         exam_date: text("exam_date"), start_date: text("start_date") || null, timezone: text("timezone"),
         daily_start: text("daily_start"), daily_minutes: minutes("hours"), weekday_minutes: weekly,
         date_minutes: exceptions(text("overrides")), unavailable_dates: dates(text("unavailable")),
         session_minutes: Number(text("session_minutes")),
-      }, preparation, values.getAll("completed").map(String), values.has("use_model"));
+      }, preparation, values.getAll("completed").map(String), values.has("use_model"), {
+        includeMockExams: mockCount,
+        mockDurationMinutes: mockDur,
+        reviewMinutes: revMins,
+        applySimulationOutcomes: values.has("apply_simulation_outcomes"),
+      });
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Review the preparation settings.");
     }
@@ -115,6 +136,23 @@ export function PreparationForm({ settings, analysis, busy, onSave }: Props) {
           </fieldset>)}
         </div>
       </details>}
+      <details>
+        <summary>Mock examinations and simulation outcomes</summary>
+        <div className="exam-filter-grid">
+          <label className="field">Timed mock exams to schedule
+            <input name="include_mock_exams" type="number" min={0} max={5} defaultValue={0} />
+          </label>
+          <label className="field">Mock duration (minutes, optional)
+            <input name="mock_duration_minutes" type="number" min={15} max={360} placeholder="From blueprint" />
+          </label>
+          <label className="field">Post-exam review minutes
+            <input name="include_mock_review_minutes" type="number" min={0} max={180} defaultValue={30} />
+          </label>
+        </div>
+        <label className="preparation-checkbox">
+          <input name="apply_simulation_outcomes" type="checkbox" defaultChecked /> Apply post-exam simulation weaknesses to topic priorities
+        </label>
+      </details>
       <label className="preparation-checkbox">
         <input name="use_model" type="checkbox" /> Use optional model guidance for new analysis evidence
       </label>
