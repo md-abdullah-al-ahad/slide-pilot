@@ -11,6 +11,7 @@ from app.api.final_exam import router as final_exam_router
 from app.api.preparation import router as preparation_router
 from app.api.routes import router
 from app.api.simulation import router as simulation_router
+from app.env import load_local_env
 from app.final_exam.service import FinalExamService
 from app.generation.synthesizer import StudySynthesizerAdapter
 from app.preparation.service import RoadmapService
@@ -37,6 +38,7 @@ def create_app(
     course_library: CourseLibrary | None = None,
 ) -> FastAPI:
     """Create and configure the SlidePilot FastAPI application."""
+    load_local_env()
     repo = repository or SqliteStudyRepository(local_database_path())
     library = course_library or local_course_library()
     library.initialize()
